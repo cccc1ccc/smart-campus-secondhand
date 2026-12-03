@@ -1,6 +1,5 @@
 # Smart Campus Second-hand Trading Platform
 
-[![CI](https://github.com/cccc1ccc/smart-campus-secondhand/actions/workflows/ci.yml/badge.svg)](https://github.com/cccc1ccc/smart-campus-secondhand/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Course: Software Engineering (MUST) &nbsp;|&nbsp; Homework ID: Task1 — Project Proposal
@@ -10,6 +9,48 @@ Team Leader: Wu Yutong (1240016186)
 A campus marketplace for Macau University of Science and Technology students to publish
 second-hand items, search and filter listings, post want-to-buy requests, and receive
 automatic buyer-seller matches.
+
+## Current status
+
+Campus Loop is an **online friends beta** for MUST students. The application is code-complete and
+tested; a public URL has not been attached yet because hosting and SMTP credentials are still needed.
+
+| Area | Current state |
+|---|---|
+| Access | Registration requires a verified `@student.must.edu.mo` mailbox |
+| Registration | Six-digit e-mail code; 10-minute expiry, single use, 5 attempts, 60-second resend cooldown |
+| Core flows | Browse/search, publish, edit/delete, favorites, want-to-buy requests, automatic matching, notifications, profile |
+| Security | Escaped user content, explicit public API allowlist, disabled H2 console, CSP/HSTS, secure session cookie in online profiles |
+| Persistence | MySQL online; H2 file database for local development |
+| Payments | Intentionally out of scope; the project does not process money |
+| Quality | 62 tests passing; 160 mutants with 89.40% mutation score on the three core classes |
+| Deployment | Docker + MySQL + Caddy for VPS; a Railway configuration is also included |
+| Live URL | Not deployed yet |
+
+### Implemented behaviour
+
+- Students can publish listings with category, condition, price, description and optional image URL.
+- Search supports keyword, category, condition, budget range, sorting and pagination.
+- Buyers can post requests; the rule engine matches category, budget, condition and keywords, then
+  sends in-system notifications to both sides.
+- Listing state moves through Available, Reserved and Sold with a status history.
+- Accounts are protected by BCrypt hashes and a five-attempt, ten-minute lockout.
+- The interface switches between English and Simplified Chinese.
+
+### Quality snapshot
+
+| Check | Result |
+|---|---:|
+| JUnit 5 suite | 62 passed, 0 failed |
+| Whole-project line coverage | 35.21% |
+| Whole-project branch coverage | 41.85% |
+| Mutation testing | 160 mutants, 135 detected, 89.40% score, 0 invalid |
+| Packaging | `mvnw.cmd clean verify` succeeds |
+
+Coverage is concentrated on the core service and registration paths. Controller, repository and
+browser-level integration coverage are still future work. See
+[`docs/testing/LLM_TESTING.md`](docs/testing/LLM_TESTING.md) for the reproducible test and mutation
+record.
 
 ## Online friends beta
 
@@ -27,12 +68,15 @@ The online database starts empty; the fictional demo accounts exist only in the 
 profile. This is a friends-only beta, not a real trading or payment service. Security reports
 should follow [SECURITY.md](SECURITY.md).
 
-> **Version 1.0 (first implementation) is in this repository.** The running code, the
-> rule-based matching engine, the demo data and the test report are described in
-> [Section 11](#11-version-10--implementation). The interface ships in **English and 中文**
-> with a switch in the header. Quick start:
-> `mvnw.cmd spring-boot:run` → <http://localhost:8080> → log in with demo student number
-> `9000000001` / `DemoOnly123!`.
+### Local quick start
+
+```bash
+mvnw.cmd spring-boot:run
+```
+
+Open <http://localhost:8080>. Local development seeds fictional accounts; the primary demo login is
+student number `9000000001` / `DemoOnly123!`. In local development, verification codes are printed in
+the server console instead of being e-mailed.
 
 ---
 
