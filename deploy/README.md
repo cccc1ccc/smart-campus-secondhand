@@ -29,6 +29,19 @@ Set at least:
 Use port `587` with STARTTLS unless the provider specifies another submission port. Verify the
 sender/domain in the mail provider before launching. Never commit `.env`.
 
+For a small friends beta, Brevo's free SMTP plans (300 messages/day at the time of writing) are
+sufficient. Its standard settings are `smtp-relay.brevo.com`, port `587`, a verified sender and a
+dedicated SMTP key. Check the provider's current limits and complete SPF/DKIM if you use a custom
+domain. Other SMTP providers work as long as they allow STARTTLS on port 587.
+
+```text
+MAIL_HOST=smtp-relay.brevo.com
+MAIL_PORT=587
+MAIL_USERNAME=your-brevo-login-or-smtp-user
+MAIL_PASSWORD=your-brevo-smtp-key
+MAIL_FROM=Campus Loop <your-verified-sender@example.com>
+```
+
 ## First deploy
 
 From the repository root:

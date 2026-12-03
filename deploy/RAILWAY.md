@@ -33,6 +33,10 @@ If Railway's variable names for the MySQL template differ, open the MySQL servic
 tab and reference the visible `MYSQLHOST`, `MYSQLPORT`, `MYSQLUSER`, `MYSQLPASSWORD` and
 `MYSQLDATABASE` values. Do not expose the database publicly.
 
+For SMTP, Brevo's free tier (300 messages/day at the time of writing) is enough for a friends beta:
+use host `smtp-relay.brevo.com`, port `587`, a verified sender, and an SMTP key. Complete SPF/DKIM if
+you later add a custom domain. Do not reuse an account password as `MAIL_PASSWORD`.
+
 The `prod` profile disables seed data, forces secure session cookies, groups in the MySQL and SMTP
 profiles and refuses to start when SMTP configuration is missing.
 
