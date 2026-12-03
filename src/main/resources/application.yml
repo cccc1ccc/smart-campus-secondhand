@@ -14,8 +14,8 @@ spring:
     name: smart-campus-secondhand
   profiles:
     group:
-      demo: mysql
-      prod: mysql
+      demo: mysql,mail
+      prod: mysql,mail
   # Default profile: file-based H2 so the project runs with no database installation.
   # Use -Dspring.profiles.active=mysql for the MySQL 8 deployment described in the URS.
   datasource:

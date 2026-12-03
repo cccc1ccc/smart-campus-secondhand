@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 public class AuthInterceptor implements HandlerInterceptor {
 
     private static final Set<String> PUBLIC_POST = Set.of(
-            "/api/auth/login", "/api/auth/register");
+            "/api/auth/login", "/api/auth/register", "/api/auth/verification-code");
     private static final Set<String> PUBLIC_GET = Set.of(
             "/api/meta", "/api/search", "/api/auth/me");
     private static final Pattern PUBLIC_LISTING = Pattern.compile("^/api/listings/\\d+$");

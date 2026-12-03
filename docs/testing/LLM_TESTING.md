@@ -12,19 +12,19 @@ Last local verification: 2026-12-03
 
 | Metric | Original baseline | After this change |
 |---|---:|---:|
-| Unit tests | 14 | 54 |
-| Passing tests | 14 | 54 |
+| Unit tests | 14 | 62 |
+| Passing tests | 14 | 62 |
 | Failing tests | 0 | 0 |
-| Line coverage, whole project | not measured | 32.18% |
-| Branch coverage, whole project | not measured | 37.98% |
+| Line coverage, whole project | not measured | 35.21% |
+| Branch coverage, whole project | not measured | 41.85% |
 | Mutation score, 3 core classes | not measured | **89.40%** |
 
 Mutation result: **160 mutants, 135 detected, 16 survived, 9 with no coverage, 0 invalid**.
 The quality gate in `tools/MutationReport.java` passes for at least 50 mutants, 3 classes and 4 operators.
 
-The repository now has 54 tests: 48 service tests used by mutation testing plus six API-authorization
-and security-header tests added for the public release. The PIT result above remains based on the
-three unchanged core classes.
+The repository now has 62 tests: 48 service tests used by mutation testing, six public-release
+authorization/header tests and eight MUST student-verification tests. The PIT result above remains
+based on the three unchanged core classes.
 
 Core-class coverage:
 
@@ -104,11 +104,12 @@ notification score formatting, category rejection when text matches, and lock-me
 rounding. Classify unreachable or equivalent mutants instead of forcing a test.
 ```
 
-The generated tests were manually reviewed and executed. Five test files now contain 54 tests:
-48 target the three core service classes, four guard the API authorization allowlist and two guard
-browser hardening headers. No production Java file was changed for the assignment test expansion.
-The service suite was iterated twice: 40 passing tests in the first pass, then eight focused tests for
-surviving branches. All tests pass and no assertion is disabled or ignored.
+The generated tests were manually reviewed and executed. Six test files now contain 62 tests:
+48 target the three core service classes, four guard the API authorization allowlist, two guard
+browser hardening headers and eight guard MUST student e-mail verification. No production Java file
+was changed for the assignment test expansion. The service suite was iterated twice: 40 passing tests
+in the first pass, then eight focused tests for surviving branches. All tests pass and no assertion
+is disabled or ignored.
 
 ## 5. Mutation design
 

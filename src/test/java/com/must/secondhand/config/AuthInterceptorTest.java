@@ -41,6 +41,8 @@ class AuthInterceptorTest {
                 new MockHttpServletResponse(), null)).isTrue();
         assertThat(interceptor.preHandle(request("POST", "/api/auth/register"),
                 new MockHttpServletResponse(), null)).isTrue();
+        assertThat(interceptor.preHandle(request("POST", "/api/auth/verification-code"),
+                new MockHttpServletResponse(), null)).isTrue();
     }
 
     @Test

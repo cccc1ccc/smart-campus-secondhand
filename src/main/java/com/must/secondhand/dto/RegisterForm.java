@@ -20,6 +20,10 @@ public record RegisterForm(
         @Size(max = 120, message = "E-mail must be at most 120 characters")
         String email,
 
+        @NotBlank(message = "Verification code is required")
+        @Pattern(regexp = "^[0-9]{6}$", message = "Verification code must be 6 digits")
+        String verificationCode,
+
         @NotBlank(message = "Password is required")
         @Size(min = 8, max = 64, message = "Password must be at least 8 characters")
         String password,

@@ -11,19 +11,21 @@ A campus marketplace for Macau University of Science and Technology students to 
 second-hand items, search and filter listings, post want-to-buy requests, and receive
 automatic buyer-seller matches.
 
-## Public demo
+## Online friends beta
 
-The first public release is packaged for a one-command Docker deployment with MySQL and automatic
-HTTPS through Caddy. See [deploy/README.md](deploy/README.md) for the VPS, DNS and TLS checklist.
+The first online release is packaged for Docker with MySQL and automatic HTTPS through Caddy.
+Registration is restricted to verified **`@student.must.edu.mo`** addresses: the server sends a
+six-digit, single-use code that expires in ten minutes. See [deploy/README.md](deploy/README.md)
+for the VPS, DNS, SMTP and TLS checklist.
 
 ```bash
 cp .env.example .env
-docker compose up -d --build       # local demo at http://localhost:8080
+docker compose up -d --build       # requires SMTP settings in .env
 ```
 
-The public profile uses **fictional seed data**, not real student records. It is an interactive
-demo, not a real trading service; do not enter personal data. Security reports should follow
-[SECURITY.md](SECURITY.md).
+The online database starts empty; the fictional demo accounts exist only in the local default
+profile. This is a friends-only beta, not a real trading or payment service. Security reports
+should follow [SECURITY.md](SECURITY.md).
 
 > **Version 1.0 (first implementation) is in this repository.** The running code, the
 > rule-based matching engine, the demo data and the test report are described in
@@ -228,10 +230,11 @@ On the first start the seeder creates **16 fictional demo users**, **5,000 listi
 **8 active want-to-buy requests**, and runs the matcher so the Matches page is populated
 immediately. Set `--app.seed.enabled=false` to start with an empty database.
 
-### 11.3 Demo accounts (all use password `DemoOnly123!`)
+### 11.3 Demo accounts (local default profile only)
 
 These accounts use reserved `example.test` addresses and intentionally fake identities. They are
-for local demonstrations only; the public demo database is disposable.
+for local development and course demonstrations. The online profile disables seed data, so these
+accounts do not exist there.
 
 | Student number | Name | Useful for |
 | --- | --- | --- |
@@ -320,9 +323,9 @@ every sub-score so the result stays explainable.
 
 ### 11.8 Tests
 
-`mvnw.cmd clean test` runs 54 JUnit 5 tests with JaCoCo coverage: text tokenisation and weighting,
-matching gates and boundaries, registration/login lockout, match creation/reopen/close, scheduled
-matching, API authorization and browser security headers. All pass.
+`mvnw.cmd clean test` runs 62 JUnit 5 tests with JaCoCo coverage: text tokenisation and weighting,
+matching gates and boundaries, registration/login lockout, MUST student e-mail verification, match
+creation/reopen/close, scheduled matching, API authorization and browser security headers. All pass.
 
 Mutation testing uses PIT 1.30.2 on `TextSimilarity`, `MatchingService` and `AuthService`:
 

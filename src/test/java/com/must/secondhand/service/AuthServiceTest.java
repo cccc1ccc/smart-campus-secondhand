@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -35,17 +36,21 @@ class AuthServiceTest {
     private UserRepository userRepository;
     @Mock
     private PasswordEncoder passwordEncoder;
+    @Mock
+    private StudentVerificationService verificationService;
 
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(userRepository, passwordEncoder);
+        authService = new AuthService(userRepository, passwordEncoder, verificationService);
+        lenient().when(verificationService.normalizeStudentEmail(anyString()))
+                .thenAnswer(invocation -> invocation.getArgument(0).toString().trim().toLowerCase());
     }
 
     private RegisterForm registerForm() {
         return new RegisterForm(" Alice ", " 12400001 ", " Alice@Student.MUST.edu.mo ",
-                "Secret123", "Secret123");
+                "123456", "Secret123", "Secret123");
     }
 
     private User user() {
@@ -58,7 +63,7 @@ class AuthServiceTest {
     @DisplayName("Registration rejects different passwords before any lookup")
     void registerRejectsPasswordMismatch() {
         RegisterForm form = new RegisterForm("Alice", "12400001", "alice@student.must.edu.mo",
-                "Secret123", "Secret124");
+                "123456", "Secret123", "Secret124");
 
         assertThatThrownBy(() -> authService.register(form))
                 .isInstanceOfSatisfying(BizException.class, ex -> {
@@ -124,6 +129,7 @@ class AuthServiceTest {
         assertThat(saved.getCreatedAt()).isAfterOrEqualTo(before).isBeforeOrEqualTo(after);
         verify(userRepository).existsByStudentNo("12400001");
         verify(userRepository).existsByEmailIgnoreCase("alice@student.must.edu.mo");
+        verify(verificationService).verifyAndConsume("alice@student.must.edu.mo", "123456");
         verify(passwordEncoder).encode("Secret123");
     }
 

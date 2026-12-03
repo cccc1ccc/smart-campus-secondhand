@@ -6,8 +6,10 @@ import com.must.secondhand.common.SessionSupport;
 import com.must.secondhand.dto.LoginForm;
 import com.must.secondhand.dto.RegisterForm;
 import com.must.secondhand.dto.UserView;
+import com.must.secondhand.dto.VerificationCodeRequest;
 import com.must.secondhand.model.entity.User;
 import com.must.secondhand.service.AuthService;
+import com.must.secondhand.service.StudentVerificationService;
 import com.must.secondhand.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -25,10 +27,19 @@ public class AuthController {
 
     private final AuthService authService;
     private final UserService userService;
+    private final StudentVerificationService verificationService;
 
-    public AuthController(AuthService authService, UserService userService) {
+    public AuthController(AuthService authService, UserService userService,
+                          StudentVerificationService verificationService) {
         this.authService = authService;
         this.userService = userService;
+        this.verificationService = verificationService;
+    }
+
+    @PostMapping("/verification-code")
+    public ApiResponse<Void> sendVerificationCode(@Valid @RequestBody VerificationCodeRequest form) {
+        verificationService.requestCode(form.email());
+        return ApiResponse.ok("If this is a MUST student address, a code has been sent", null);
     }
 
     @PostMapping("/register")

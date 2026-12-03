@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Locale;
 import java.util.Optional;
 
 /** Registration, login and account lockout (REQ-1.1 / REQ-1.2). */
@@ -24,10 +23,13 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final StudentVerificationService verificationService;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                       StudentVerificationService verificationService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.verificationService = verificationService;
     }
 
     @Transactional
@@ -35,13 +37,14 @@ public class AuthService {
         if (!form.password().equals(form.confirmPassword())) {
             throw new BizException("The two passwords do not match");
         }
-        String email = form.email().trim().toLowerCase(Locale.ROOT);
+        String email = verificationService.normalizeStudentEmail(form.email());
         if (userRepository.existsByStudentNo(form.studentNo().trim())) {
             throw new BizException("This student number is already registered");
         }
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new BizException("This e-mail address is already registered");
         }
+        verificationService.verifyAndConsume(email, form.verificationCode());
         User user = new User(form.name().trim(), form.studentNo().trim(), email,
                 passwordEncoder.encode(form.password()));
         user.setCreatedAt(Instant.now());

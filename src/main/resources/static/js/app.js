@@ -1090,11 +1090,6 @@ function loginView() {
                     <button class="btn btn-primary btn-block" type="submit">${t('login.submit')}</button>
                 </form>
                 <p style="margin-top:14px;font-size:13.5px">${t('login.noAccount')} <a href="#/register">${t('common.register')}</a></p>
-                <div class="demo-hint">
-                    <strong>${t('login.demoTitle')}</strong><br>
-                    ${t('login.demoSeller')} <code>9000000001</code> · password <code>DemoOnly123!</code><br>
-                    ${t('login.demoBuyer')} <code>9000000003</code>
-                </div>
             </div>
         </div>`;
 
@@ -1136,7 +1131,18 @@ function registerView() {
                     </div>
                     <div class="field">
                         <label for="reg-email">${t('reg.email')}</label>
-                        <input id="reg-email" type="email" maxlength="120" required>
+                        <input id="reg-email" type="email" maxlength="120" autocomplete="email"
+                               placeholder="studentNo@student.must.edu.mo" required>
+                        <p style="margin:4px 0 0;font-size:12.5px;color:var(--text-soft)">${t('reg.emailHint')}</p>
+                    </div>
+                    <div class="field">
+                        <label for="reg-code">${t('reg.code')}</label>
+                        <div style="display:flex;gap:8px">
+                            <input id="reg-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+                                   autocomplete="one-time-code" style="flex:1" required>
+                            <button class="btn" type="button" id="send-code">${t('reg.sendCode')}</button>
+                        </div>
+                        <p style="margin:4px 0 0;font-size:12.5px;color:var(--text-soft)">${t('reg.codeHint')}</p>
                     </div>
                     <div class="field-row">
                         <div class="field">
@@ -1154,6 +1160,26 @@ function registerView() {
             </div>
         </div>`;
 
+    const sendCode = document.getElementById('send-code');
+    sendCode.addEventListener('click', async () => {
+        const email = document.getElementById('reg-email').value.trim();
+        if (!email.toLowerCase().endsWith('@student.must.edu.mo')) {
+            toast(t('reg.mustEmail'), true);
+            return;
+        }
+        sendCode.disabled = true;
+        try {
+            await api('/auth/verification-code', { method: 'POST', body: { email } });
+            toast(t('reg.codeSent'));
+            setTimeout(() => {
+                sendCode.disabled = false;
+            }, 60_000);
+        } catch (error) {
+            sendCode.disabled = false;
+            toast(error.message, true);
+        }
+    });
+
     document.getElementById('register-form').addEventListener('submit', async (event) => {
         event.preventDefault();
         try {
@@ -1163,6 +1189,7 @@ function registerView() {
                     name: document.getElementById('reg-name').value.trim(),
                     studentNo: document.getElementById('reg-no').value.trim(),
                     email: document.getElementById('reg-email').value.trim(),
+                    verificationCode: document.getElementById('reg-code').value.trim(),
                     password: document.getElementById('reg-password').value,
                     confirmPassword: document.getElementById('reg-confirm').value
                 }
