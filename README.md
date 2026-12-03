@@ -13,10 +13,10 @@ automatic buyer-seller matches.
 
 ## Online friends beta
 
-The first online release is packaged for Docker with MySQL and automatic HTTPS through Caddy.
-Registration is restricted to verified **`@student.must.edu.mo`** addresses: the server sends a
-six-digit, single-use code that expires in ten minutes. See [deploy/README.md](deploy/README.md)
-for the VPS, DNS, SMTP and TLS checklist.
+The first online release is packaged for Docker with MySQL and automatic HTTPS. Registration is
+restricted to verified **`@student.must.edu.mo`** addresses: the server sends a six-digit, single-use
+code that expires in ten minutes. See [deploy/README.md](deploy/README.md) for the VPS, DNS, SMTP and
+TLS checklist, or [deploy/RAILWAY.md](deploy/RAILWAY.md) for the lower-maintenance managed route.
 
 ```bash
 cp .env.example .env
