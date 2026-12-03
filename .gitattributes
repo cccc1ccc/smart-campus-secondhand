@@ -1,2 +1,12 @@
 *.bat -text
 *.cmd -text
+
+# Container and Unix entrypoints must stay LF even on Windows checkouts.
+mvnw text eol=lf
+Dockerfile text eol=lf
+deploy/Caddyfile text eol=lf
+*.sh text eol=lf
+
+# GitHub Actions and application configuration are consumed by Linux.
+*.yml text eol=lf
+*.yaml text eol=lf

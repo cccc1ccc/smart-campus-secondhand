@@ -8,37 +8,39 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
- * Server-side authorisation for every mutating request (SEC-1.3).
- * Public: authentication endpoints, search, listing detail and metadata.
+ * Deny-by-default API authorisation (SEC-1.3). Only explicitly public reads and the two
+ * authentication endpoints are reachable without a session.
  */
 @Component
 public class AuthInterceptor implements HandlerInterceptor {
 
-    /** GET endpoints that still require a session. */
-    private static final List<String> PROTECTED_GET_PREFIXES = List.of(
-            "/api/my/", "/api/matches", "/api/favorites", "/api/notifications");
+    private static final Set<String> PUBLIC_POST = Set.of(
+            "/api/auth/login", "/api/auth/register");
+    private static final Set<String> PUBLIC_GET = Set.of(
+            "/api/meta", "/api/search", "/api/auth/me");
+    private static final Pattern PUBLIC_LISTING = Pattern.compile("^/api/listings/\\d+$");
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-        String path = request.getRequestURI();
+        String path = request.getRequestURI().substring(request.getContextPath().length());
         if (!path.startsWith("/api/")) {
             return true;
         }
-        if (path.startsWith("/api/auth/login") || path.startsWith("/api/auth/register")) {
+        String method = request.getMethod();
+        if ("POST".equals(method) && PUBLIC_POST.contains(path)) {
+            return true;
+        }
+        if ("GET".equals(method) && (PUBLIC_GET.contains(path) || PUBLIC_LISTING.matcher(path).matches())) {
             return true;
         }
 
         HttpSession session = request.getSession(false);
         boolean loggedIn = session != null && session.getAttribute(SessionKeys.USER_ID) != null;
-
-        boolean publicGet = "GET".equals(request.getMethod())
-                && !PROTECTED_GET_PREFIXES.stream().anyMatch(path::startsWith)
-                && !path.startsWith("/api/auth/me");
-
-        if (publicGet || loggedIn) {
+        if (loggedIn) {
             return true;
         }
         throw BizException.unauthorized("Please log in to continue");

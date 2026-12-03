@@ -94,12 +94,6 @@ public class BuyRequestService {
                 .toList();
     }
 
-    @Transactional(readOnly = true)
-    public RequestView detail(Long requestId) {
-        return RequestView.of(buyRequestRepository.findById(requestId)
-                .orElseThrow(() -> BizException.notFound("Request not found")));
-    }
-
     private BuyRequest requireOwned(Long userId, Long requestId) {
         BuyRequest request = buyRequestRepository.findById(requestId)
                 .orElseThrow(() -> BizException.notFound("Request not found"));

@@ -1,15 +1,21 @@
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: framework
   servlet:
     session:
       timeout: 2h
       cookie:
         http-only: true
         same-site: lax
+        secure: ${SESSION_COOKIE_SECURE:false}
 
 spring:
   application:
     name: smart-campus-secondhand
+  profiles:
+    group:
+      demo: mysql
+      prod: mysql
   # Default profile: file-based H2 so the project runs with no database installation.
   # Use -Dspring.profiles.active=mysql for the MySQL 8 deployment described in the URS.
   datasource:
@@ -28,7 +34,7 @@ spring:
           batch_size: 50
   h2:
     console:
-      enabled: true
+      enabled: false
       path: /h2-console
   web:
     resources:

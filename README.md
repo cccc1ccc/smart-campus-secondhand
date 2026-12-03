@@ -1,5 +1,8 @@
 # Smart Campus Second-hand Trading Platform
 
+[![CI](https://github.com/cccc1ccc/smart-campus-secondhand/actions/workflows/ci.yml/badge.svg)](https://github.com/cccc1ccc/smart-campus-secondhand/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Course: Software Engineering (MUST) &nbsp;|&nbsp; Homework ID: Task1 — Project Proposal
 Group Number: 11 &nbsp;|&nbsp; Group Name: SeekDeep
 Team Leader: Wu Yutong (1240016186)
@@ -8,12 +11,26 @@ A campus marketplace for Macau University of Science and Technology students to 
 second-hand items, search and filter listings, post want-to-buy requests, and receive
 automatic buyer-seller matches.
 
+## Public demo
+
+The first public release is packaged for a one-command Docker deployment with MySQL and automatic
+HTTPS through Caddy. See [deploy/README.md](deploy/README.md) for the VPS, DNS and TLS checklist.
+
+```bash
+cp .env.example .env
+docker compose up -d --build       # local demo at http://localhost:8080
+```
+
+The public profile uses **fictional seed data**, not real student records. It is an interactive
+demo, not a real trading service; do not enter personal data. Security reports should follow
+[SECURITY.md](SECURITY.md).
+
 > **Version 1.0 (first implementation) is in this repository.** The running code, the
 > rule-based matching engine, the demo data and the test report are described in
 > [Section 11](#11-version-10--implementation). The interface ships in **English and 中文**
 > with a switch in the header. Quick start:
-> `mvn spring-boot:run` → <http://localhost:8080> → log in with student number
-> `1240016186` / `Password123`.
+> `mvnw.cmd spring-boot:run` → <http://localhost:8080> → log in with demo student number
+> `9000000001` / `DemoOnly123!`.
 
 ---
 
@@ -207,18 +224,21 @@ mysql -u root -p -e "CREATE DATABASE secondhand CHARACTER SET utf8mb4 COLLATE ut
 mvn spring-boot:run -Dspring-boot.run.profiles=mysql   # DB_USER / DB_PASSWORD env vars
 ```
 
-On the first start the seeder creates **16 students**, **5,000 listings** and **8 active
-want-to-buy requests**, and runs the matcher so the Matches page is populated immediately.
-Set `--app.seed.enabled=false` to start with an empty database.
+On the first start the seeder creates **16 fictional demo users**, **5,000 listings** and
+**8 active want-to-buy requests**, and runs the matcher so the Matches page is populated
+immediately. Set `--app.seed.enabled=false` to start with an empty database.
 
-### 11.3 Demo accounts (all use password `Password123`)
+### 11.3 Demo accounts (all use password `DemoOnly123!`)
+
+These accounts use reserved `example.test` addresses and intentionally fake identities. They are
+for local demonstrations only; the public demo database is disposable.
 
 | Student number | Name | Useful for |
 | --- | --- | --- |
-| `1240016186` | Wu Yutong | Seller: monitor, mouse, CLRS textbook, desk, charger, headphones |
-| `1240008865` | Chen Moxiong | Buyer with an active `monitor 24 inch hdmi ips` request |
-| `1240008949` | Gao Shengzhe | Buyer with `algorithm textbook clrs` and `calculator ti-84` requests |
-| `1240012305` | Wang Yike | Buyer with an active `mouse wireless logitech` request |
+| `9000000001` | Demo Seller 01 | Seller: monitor, mouse, CLRS textbook, desk, charger, headphones |
+| `9000000003` | Demo Buyer 01 | Buyer with an active `monitor 24 inch hdmi ips` request |
+| `9000000004` | Demo Buyer 02 | Buyer with `algorithm textbook clrs` and `calculator ti-84` requests |
+| `9000000002` | Demo Seller 02 | Buyer with an active `mouse wireless logitech` request |
 
 ### 11.4 Code layout
 
@@ -300,9 +320,21 @@ every sub-score so the result stays explainable.
 
 ### 11.8 Tests
 
-`mvn test` runs 14 JUnit 5 tests: six on text similarity and eight on the matching rule
-(category gate, budget boundaries, condition gate, weak keywords, reserved/sold listings and
-condition grading). All pass.
+`mvnw.cmd clean test` runs 54 JUnit 5 tests with JaCoCo coverage: text tokenisation and weighting,
+matching gates and boundaries, registration/login lockout, match creation/reopen/close, scheduled
+matching, API authorization and browser security headers. All pass.
+
+Mutation testing uses PIT 1.30.2 on `TextSimilarity`, `MatchingService` and `AuthService`:
+
+```bat
+mvnw.cmd org.pitest:pitest-maven:mutationCoverage
+java tools/MutationReport.java --pit target/pit-reports/mutations.xml --out target/mutation-report
+```
+
+The reproducible baseline, prompt log, survivor analysis and rubric limitations are in
+[`docs/testing/LLM_TESTING.md`](docs/testing/LLM_TESTING.md). Normalized result files are committed
+under `docs/testing/results/`. Public-release security changes and residual risks are recorded in
+[`docs/PUBLIC_RELEASE.md`](docs/PUBLIC_RELEASE.md).
 
 ### 11.9 Known limitations in version 1
 

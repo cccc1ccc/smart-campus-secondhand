@@ -7,7 +7,6 @@ import com.must.secondhand.dto.RequestView;
 import com.must.secondhand.service.BuyRequestService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -15,9 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
-/** Want-to-buy requests (REQ-4.1). */
+/** Want-to-buy requests (REQ-4.1). Request details are not a public resource. */
 @RestController
 @RequestMapping("/api/requests")
 public class BuyRequestController {
@@ -26,11 +23,6 @@ public class BuyRequestController {
 
     public BuyRequestController(BuyRequestService buyRequestService) {
         this.buyRequestService = buyRequestService;
-    }
-
-    @GetMapping("/{id}")
-    public ApiResponse<RequestView> detail(@PathVariable Long id) {
-        return ApiResponse.ok(buyRequestService.detail(id));
     }
 
     @PostMapping

@@ -20,12 +20,12 @@ class TextSimilarityTest {
     }
 
     @Test
-    @DisplayName("Partial token match lands between 0 and 1")
+    @DisplayName("Partial token match has exact coverage and precision weights")
     void partialMatch() {
         double score = TextSimilarity.similarity(
                 "Logitech MX Master 3 Wireless Mouse",
                 "mouse wireless logitech");
-        assertThat(score).isBetween(0.5, 1.0);
+        assertThat(score).isEqualTo(0.9);
     }
 
     @Test
@@ -36,18 +36,57 @@ class TextSimilarityTest {
     }
 
     @Test
-    @DisplayName("Singular and plural forms still match")
+    @DisplayName("Singular and plural forms receive half credit")
     void pluralTolerance() {
         double score = TextSimilarity.similarity(
                 "Introduction to Algorithms 3rd Edition (CLRS)",
                 "algorithm textbook clrs");
-        assertThat(score).isGreaterThan(0.3);
+        assertThat(score).isEqualTo(0.45);
     }
 
     @Test
-    @DisplayName("Empty input is safe")
+    @DisplayName("Null and blank inputs on either side are safe")
     void emptyInput() {
         assertThat(TextSimilarity.similarity(null, "monitor")).isZero();
+        assertThat(TextSimilarity.similarity(" \t\n", "monitor")).isZero();
+        assertThat(TextSimilarity.similarity("monitor", null)).isZero();
+        assertThat(TextSimilarity.similarity("monitor", " \t\n")).isZero();
         assertThat(TextSimilarity.similarity("", "")).isZero();
+        assertThat(TextSimilarity.tokenize(null)).isEmpty();
+        assertThat(TextSimilarity.tokenize(" \t\n")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Tokens keep first-seen order and remove duplicates and single characters")
+    void tokenizeNormalizesAndDeduplicates() {
+        assertThat(TextSimilarity.tokenize("Monitor A b MONITOR 24 24, HDMI!"))
+                .containsExactly("monitor", "24", "hdmi");
+    }
+
+    @Test
+    @DisplayName("Substring matching works in both directions")
+    void substringMatchInBothDirections() {
+        assertThat(TextSimilarity.similarity("algorithms", "algorithm")).isEqualTo(0.5);
+        assertThat(TextSimilarity.similarity("algorithm", "algorithms")).isEqualTo(0.5);
+    }
+
+    @Test
+    @DisplayName("Repeated text and keyword tokens do not inflate the score")
+    void duplicateTokensDoNotChangeSimilarity() {
+        assertThat(TextSimilarity.similarity("Monitor monitor MONITOR", "monitor monitor monitor"))
+                .isEqualTo(1.0);
+    }
+
+    @Test
+    @DisplayName("Coverage contributes 75 percent and precision contributes 25 percent")
+    void coverageAndPrecisionUseExactWeights() {
+        assertThat(TextSimilarity.similarity("alpha beta gamma", "alpha delta"))
+                .isEqualTo(0.4583333333333333);
+    }
+
+    @Test
+    @DisplayName("Similarity never exceeds one")
+    void similarityIsCappedAtOne() {
+        assertThat(TextSimilarity.similarity("cat", "cat cats category")).isEqualTo(1.0);
     }
 }

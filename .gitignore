@@ -23,3 +23,9 @@ Thumbs.db
 
 # Local H2 database (created on first run)
 data/
+
+# Local secrets and database dumps
+.env
+!.env.example
+backup-*.sql
+deploy/*.local.yml

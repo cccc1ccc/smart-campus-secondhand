@@ -1,0 +1,11 @@
+.git
+.github
+.idea
+.vscode
+target
+data
+.env
+*.log
+docs
+Task*.docx
+Task*.pdf

@@ -20,6 +20,11 @@ const esc = (value) => String(value === null || value === undefined ? '' : value
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
+/** Escapes interpolated values before they enter an innerHTML-bound translation. */
+const tEsc = (key, params) => t(key, Object.fromEntries(
+    Object.entries(params || {}).map(([name, value]) => [name, esc(value)])
+));
+
 const money = (value) => 'MOP ' + Number(value || 0).toFixed(2);
 
 const statusLabel = (status) => t('state.' + status);
@@ -462,7 +467,7 @@ async function listingView(id) {
                 <div class="detail-head">
                     <div>
                         <h1 style="margin-bottom:6px">${esc(listing.title)}</h1>
-                        <div class="listing-meta">${t('detail.listedOn', { date: dayStr(listing.createdAt), seller: listing.sellerName })}</div>
+                        <div class="listing-meta">${tEsc('detail.listedOn', { date: dayStr(listing.createdAt), seller: listing.sellerName })}</div>
                     </div>
                     <div class="detail-price">${money(listing.price)}</div>
                 </div>
@@ -848,14 +853,14 @@ async function matchesView() {
                             <span style="font-weight:600;color:var(--text-soft);font-size:14px">· ${money(listing.price)}</span>
                         </h3>
                         <div class="listing-meta">
-                            ${t('match.listingLine', {
+                            ${tEsc('match.listingLine', {
                                 condition: conditionLabel(listing.condition),
                                 category: categoryLabel(listing.category),
                                 seller: listing.sellerName
                             })}
                         </div>
                         <div class="listing-meta" style="margin-top:6px">
-                            ${t('match.requestLine', {
+                            ${tEsc('match.requestLine', {
                                 keywords: request.keywords,
                                 min: money(request.minBudget),
                                 max: money(request.maxBudget),
@@ -1087,8 +1092,8 @@ function loginView() {
                 <p style="margin-top:14px;font-size:13.5px">${t('login.noAccount')} <a href="#/register">${t('common.register')}</a></p>
                 <div class="demo-hint">
                     <strong>${t('login.demoTitle')}</strong><br>
-                    ${t('login.demoSeller')} <code>1240016186</code> · password <code>Password123</code><br>
-                    ${t('login.demoBuyer')} <code>1240008865</code>
+                    ${t('login.demoSeller')} <code>9000000001</code> · password <code>DemoOnly123!</code><br>
+                    ${t('login.demoBuyer')} <code>9000000003</code>
                 </div>
             </div>
         </div>`;

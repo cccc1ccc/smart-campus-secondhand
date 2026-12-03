@@ -1,0 +1,10 @@
+id,file,class,method,line,mutator,status,detected,killingTest,testsRun,description
+"M012","MatchingService.java","com.must.secondhand.service.MatchingService","lambda$matchesForUser$0",285,"NullReturnValsMutator","NO_COVERAGE",false,"",0,"replaced return value with null for com/must/secondhand/service/MatchingService::lambda$matchesForUser$0"
+"M013","MatchingService.java","com.must.secondhand.service.MatchingService","lambda$upsert$0",192,"RemoveConditionalMutator_EQUAL_ELSE","NO_COVERAGE",false,"",0,"removed conditional - replaced equality check with false"
+"M014","MatchingService.java","com.must.secondhand.service.MatchingService","lambda$upsert$0",192,"RemoveConditionalMutator_EQUAL_IF","NO_COVERAGE",false,"",0,"removed conditional - replaced equality check with true"
+"M015","MatchingService.java","com.must.secondhand.service.MatchingService","lambda$upsert$0",192,"BooleanTrueReturnValsMutator","NO_COVERAGE",false,"",0,"replaced boolean return with true for com/must/secondhand/service/MatchingService::lambda$upsert$0"
+"M016","MatchingService.java","com.must.secondhand.service.MatchingService","lambda$upsert$1",193,"VoidMethodCallMutator","NO_COVERAGE",false,"",0,"removed call to com/must/secondhand/model/entity/MatchRecord::setStatus"
+"M017","MatchingService.java","com.must.secondhand.service.MatchingService","lambda$upsert$1",194,"VoidMethodCallMutator","NO_COVERAGE",false,"",0,"removed call to com/must/secondhand/model/entity/MatchRecord::setUpdatedAt"
+"M018","MatchingService.java","com.must.secondhand.service.MatchingService","matchesForUser",284,"EmptyObjectReturnValsMutator","NO_COVERAGE",false,"",0,"replaced return value with Collections.emptyList for com/must/secondhand/service/MatchingService::matchesForUser"
+"M083","MatchingService.java","com.must.secondhand.service.MatchingService","upsert",192,"VoidMethodCallMutator","NO_COVERAGE",false,"",0,"removed call to java/util/Optional::ifPresent"
+"M101","MatchingService.java","com.must.secondhand.service.MatchingService","upsert",197,"BooleanTrueReturnValsMutator","NO_COVERAGE",false,"",0,"replaced boolean return with true for com/must/secondhand/service/MatchingService::upsert"
