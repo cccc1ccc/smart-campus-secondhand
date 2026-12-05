@@ -15,16 +15,16 @@ Last local verification: 2026-12-03
 | Unit tests | 14 | 62 |
 | Passing tests | 14 | 62 |
 | Failing tests | 0 | 0 |
-| Line coverage, whole project | not measured | 35.21% |
-| Branch coverage, whole project | not measured | 41.85% |
+| Line coverage, whole project | not measured | 42.28% |
+| Branch coverage, whole project | not measured | 42.22% |
 | Mutation score, 3 core classes | not measured | **89.40%** |
 
 Mutation result: **160 mutants, 135 detected, 16 survived, 9 with no coverage, 0 invalid**.
 The quality gate in `tools/MutationReport.java` passes for at least 50 mutants, 3 classes and 4 operators.
 
-The repository now has 62 tests: 48 service tests used by mutation testing, six public-release
-authorization/header tests and eight MUST student-verification tests. The PIT result above remains
-based on the three unchanged core classes.
+The repository now has 69 tests: 48 service tests used by mutation testing, seven public-release
+authorization/header tests, eight MUST student-verification tests, five notification tests and one
+repository ordering test. The PIT result above remains based on the three unchanged core classes.
 
 Core-class coverage:
 
@@ -104,9 +104,10 @@ notification score formatting, category rejection when text matches, and lock-me
 rounding. Classify unreachable or equivalent mutants instead of forcing a test.
 ```
 
-The generated tests were manually reviewed and executed. Six test files now contain 62 tests:
-48 target the three core service classes, four guard the API authorization allowlist, two guard
-browser hardening headers and eight guard MUST student e-mail verification. No production Java file
+The generated tests were manually reviewed and executed. Eight test files now contain 69 tests:
+48 target the three core service classes, four guard the API authorization allowlist, three guard
+browser hardening headers, eight guard MUST student e-mail verification, five guard notification
+read counts and score ordering, and one verifies repository pagination order. No production Java file
 was changed for the assignment test expansion. The service suite was iterated twice: 40 passing tests
 in the first pass, then eight focused tests for surviving branches. All tests pass and no assertion
 is disabled or ignored.

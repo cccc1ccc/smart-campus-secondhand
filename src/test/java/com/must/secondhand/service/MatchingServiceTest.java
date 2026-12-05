@@ -333,12 +333,12 @@ class MatchingServiceTest {
         assertThat(match.getKeywordScore()).isEqualTo(1.0);
         assertThat(match.getStatus()).isEqualTo(MatchStatus.OPEN);
         verify(notificationService).notifyUser(eq(2L), eq(NotificationType.MATCH_FOUND),
-                eq("New match for your request"), anyString(), eq(10L), eq(20L));
+                eq("New match for your request"), anyString(), eq(10L), eq(20L), eq(1.0));
         verify(notificationService).notifyUser(eq(1L), eq(NotificationType.MATCH_FOUND),
-                eq("A buyer is looking for your item"), anyString(), eq(10L), eq(20L));
+                eq("A buyer is looking for your item"), anyString(), eq(10L), eq(20L), eq(1.0));
         ArgumentCaptor<String> bodies = ArgumentCaptor.forClass(String.class);
         verify(notificationService, times(2)).notifyUser(anyLong(), eq(NotificationType.MATCH_FOUND),
-                anyString(), bodies.capture(), eq(10L), eq(20L));
+                anyString(), bodies.capture(), eq(10L), eq(20L), eq(1.0));
         assertThat(bodies.getAllValues()).allMatch(body -> body.contains("score 1.00"));
     }
 

@@ -31,6 +31,17 @@ class SecurityHeadersFilterTest {
     }
 
     @Test
+    @DisplayName("API responses are never cached by the browser")
+    void disablesApiCaching() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/notifications/summary");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, new MockFilterChain());
+
+        assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
+    }
+
+    @Test
     @DisplayName("HTTPS responses also enable HSTS")
     void addsHstsOnlyOverHttps() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");

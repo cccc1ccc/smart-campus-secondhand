@@ -169,6 +169,8 @@ const I18N = {
         'notif.subtitle': 'Matches, status changes and price changes on saved items. Kept for 90 days.',
         'notif.markAll': 'Mark all as read',
         'notif.openListing': 'Open listing',
+        'notif.score': 'Match',
+        'notif.loadMore': 'Load older notifications',
         'notif.emptyTitle': 'Nothing yet',
         'notif.emptyHint': 'Notifications appear here as soon as a match is found.',
 
@@ -420,6 +422,8 @@ const I18N = {
         'notif.subtitle': '匹配、状态变更、收藏商品改价都会在这里。通知保留 90 天。',
         'notif.markAll': '全部标为已读',
         'notif.openListing': '查看商品',
+        'notif.score': '匹配度',
+        'notif.loadMore': '加载更早通知',
         'notif.emptyTitle': '暂时没有通知',
         'notif.emptyHint': '一旦撮合到合适的对象，这里就会亮起来。',
 

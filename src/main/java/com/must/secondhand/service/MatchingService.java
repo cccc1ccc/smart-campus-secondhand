@@ -239,7 +239,8 @@ public class MatchingService {
                 "A listing \"" + listing.getTitle() + "\" (" + amount + ", " + listing.getCondition().getLabel()
                         + ") matches your request with score " + formatScore(score.total()) + ".",
                 listing.getId(),
-                request.getId());
+                request.getId(),
+                score.total());
         notificationService.notifyUser(
                 listing.getSeller().getId(),
                 NotificationType.MATCH_FOUND,
@@ -247,7 +248,8 @@ public class MatchingService {
                 "Buyer " + request.getBuyer().getName() + " posted a request matching \"" + listing.getTitle()
                         + "\" with score " + formatScore(score.total()) + ".",
                 listing.getId(),
-                request.getId());
+                request.getId(),
+                score.total());
     }
 
     /** Closes every open match of a listing, optionally warning the buyers (reserved / sold). */

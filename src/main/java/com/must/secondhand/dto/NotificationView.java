@@ -13,6 +13,7 @@ public record NotificationView(
         String body,
         Long listingId,
         Long requestId,
+        Double score,
         boolean read,
         Instant createdAt
 ) {
@@ -25,6 +26,7 @@ public record NotificationView(
                 notification.getBody(),
                 notification.getListingId(),
                 notification.getRequestId(),
+                notification.getScore(),
                 notification.isRead(),
                 notification.getCreatedAt());
     }

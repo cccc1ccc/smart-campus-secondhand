@@ -51,7 +51,12 @@ function toast(message, isError = false) {
 }
 
 async function api(path, options = {}) {
-    const request = { method: options.method || 'GET', headers: {}, credentials: 'same-origin' };
+    const request = {
+        method: options.method || 'GET',
+        headers: {},
+        credentials: 'same-origin',
+        cache: 'no-store'
+    };
     if (options.body !== undefined) {
         request.headers['Content-Type'] = 'application/json';
         request.body = JSON.stringify(options.body);
@@ -915,20 +920,16 @@ async function favoritesView() {
 
 /* ----------------------------------------------------------- notifications */
 
-async function notificationsView() {
-    if (!requireLogin()) {
-        return;
-    }
-    const page = (await api('/notifications?page=0&size=30')).data;
-    const view = document.getElementById('view');
-
-    const items = page.items.map((item) => `
+function notificationItems(items) {
+    return items.map((item) => `
         <div class="card tight" style="border-left:3px solid ${item.read ? 'var(--border)' : 'var(--accent)'}">
             <div class="row" style="justify-content:space-between;align-items:flex-start">
                 <div>
                     <div class="row" style="gap:8px">
                         <strong>${esc(item.title)}</strong>
                         ${item.read ? '' : `<span class="badge-pill badge-accent">${t('common.new')}</span>`}
+                        ${item.score === null || item.score === undefined ? '' :
+                            `<span class="badge-pill">${t('notif.score')} ${esc(Number(item.score).toFixed(2))}</span>`}
                     </div>
                     <div style="color:var(--text-soft);font-size:13.5px;margin-top:4px">${esc(item.body)}</div>
                     <div class="listing-meta" style="margin-top:6px">
@@ -939,31 +940,65 @@ async function notificationsView() {
                 ${item.read ? '' : `<button class="btn btn-sm btn-ghost" data-read="${item.id}">${t('common.markRead')}</button>`}
             </div>
         </div>`).join('');
+}
 
-    view.innerHTML = `
-        <div class="page-head">
-            <div><h1>${t('notif.title')}</h1><p>${t('notif.subtitle')}</p></div>
-            <button class="btn" id="read-all">${t('notif.markAll')}</button>
-        </div>
-        ${page.items.length ? `<div class="stack">${items}</div>` : `<div class="empty"><span class="big">🔔</span>
-            <h2>${t('notif.emptyTitle')}</h2><p>${t('notif.emptyHint')}</p></div>`}`;
-
-    const readAll = document.getElementById('read-all');
-    if (readAll) {
-        readAll.addEventListener('click', async () => {
-            await api('/notifications/read-all', { method: 'POST' });
-            state.unread = 0;
-            renderChrome();
-            notificationsView();
-        });
+async function notificationsView(pageNumber = 0, append = false) {
+    if (!requireLogin()) {
+        return;
     }
-    view.querySelectorAll('[data-read]').forEach((button) => {
-        button.addEventListener('click', async () => {
-            await api('/notifications/' + button.dataset.read + '/read', { method: 'POST' });
-            refreshUnread();
-            notificationsView();
-        });
-    });
+    const page = (await api('/notifications?page=' + pageNumber + '&size=30')).data;
+    const view = document.getElementById('view');
+    view.dataset.notifPage = String(pageNumber);
+
+    if (append) {
+        document.getElementById('notif-list').insertAdjacentHTML('beforeend', notificationItems(page.items));
+    } else {
+        view.innerHTML = `
+            <div class="page-head">
+                <div><h1>${t('notif.title')}</h1><p>${t('notif.subtitle')}</p></div>
+                <button class="btn" id="read-all">${t('notif.markAll')}</button>
+            </div>
+            ${page.items.length ? `<div class="stack" id="notif-list">${notificationItems(page.items)}</div>`
+                : `<div class="empty"><span class="big">🔔</span>
+                    <h2>${t('notif.emptyTitle')}</h2><p>${t('notif.emptyHint')}</p></div>`}
+            ${page.totalPages > 1 ? `<div style="text-align:center;margin-top:18px">
+                <button class="btn" id="notif-more">${t('notif.loadMore')}</button>
+            </div>` : ''}`;
+        view.onclick = async (event) => {
+            const readButton = event.target.closest('[data-read]');
+            const readAll = event.target.closest('#read-all');
+            const more = event.target.closest('#notif-more');
+            try {
+                if (readButton) {
+                    readButton.disabled = true;
+                    const result = await api('/notifications/' + readButton.dataset.read + '/read', { method: 'POST' });
+                    state.unread = Number(result.data.unread);
+                    renderChrome();
+                    await notificationsView();
+                } else if (readAll) {
+                    readAll.disabled = true;
+                    const result = await api('/notifications/read-all', { method: 'POST' });
+                    state.unread = Number(result.data.unread);
+                    renderChrome();
+                    await notificationsView();
+                } else if (more) {
+                    more.disabled = true;
+                    await notificationsView(Number(view.dataset.notifPage) + 1, true);
+                }
+            } catch (error) {
+                toast(error.message);
+            }
+        };
+    }
+
+    if (append) {
+        const more = document.getElementById('notif-more');
+        if (more && pageNumber + 1 >= page.totalPages) {
+            more.remove();
+        } else if (more) {
+            more.disabled = false;
+        }
+    }
 }
 
 /* ----------------------------------------------------------------- profile */

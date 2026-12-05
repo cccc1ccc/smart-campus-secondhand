@@ -40,12 +40,19 @@ public class NotificationService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void notifyUser(Long userId, NotificationType type, String title, String body,
                            Long listingId, Long requestId) {
+        notifyUser(userId, type, title, body, listingId, requestId, null);
+    }
+
+    /** Match notifications carry their score so the inbox can rank the best matches first. */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void notifyUser(Long userId, NotificationType type, String title, String body,
+                           Long listingId, Long requestId, Double score) {
         try {
-            createOnce(userId, type, title, body, listingId, requestId);
+            createOnce(userId, type, title, body, listingId, requestId, score);
         } catch (RuntimeException first) {
             log.warn("Notification failed for user {}, retrying once: {}", userId, first.getMessage());
             try {
-                createOnce(userId, type, title, body, listingId, requestId);
+                createOnce(userId, type, title, body, listingId, requestId, score);
             } catch (RuntimeException second) {
                 log.error("Notification abandoned for user {} ({}): {}", userId, type, second.getMessage());
             }
@@ -53,7 +60,7 @@ public class NotificationService {
     }
 
     private void createOnce(Long userId, NotificationType type, String title, String body,
-                            Long listingId, Long requestId) {
+                            Long listingId, Long requestId, Double score) {
         User user = userRepository.findById(userId).orElseThrow();
         Notification notification = new Notification();
         notification.setUser(user);
@@ -62,20 +69,21 @@ public class NotificationService {
         notification.setBody(body);
         notification.setListingId(listingId);
         notification.setRequestId(requestId);
+        notification.setScore(score);
         notification.setCreatedAt(Instant.now());
         notificationRepository.save(notification);
     }
 
     @Transactional(readOnly = true)
     public PageResult<NotificationView> list(Long userId, int page, int size) {
-        var result = notificationRepository.findByUserIdOrderByCreatedAtDesc(
+        var result = notificationRepository.findForUserByPriority(
                 userId, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 50)));
         return PageResult.of(result, NotificationView::of);
     }
 
     @Transactional(readOnly = true)
     public List<NotificationView> latest(Long userId) {
-        return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId, PageRequest.of(0, 5))
+        return notificationRepository.findForUserByPriority(userId, PageRequest.of(0, 5))
                 .stream().map(NotificationView::of).toList();
     }
 
@@ -84,19 +92,22 @@ public class NotificationService {
         return notificationRepository.countByUserIdAndReadFalse(userId);
     }
 
+    /** Returns the authoritative unread count so the caller does not need a second request. */
     @Transactional
-    public void markRead(Long userId, Long notificationId) {
+    public long markRead(Long userId, Long notificationId) {
         notificationRepository.findById(notificationId)
                 .filter(n -> n.getUser().getId().equals(userId))
                 .ifPresent(n -> {
                     n.setRead(true);
-                    notificationRepository.save(n);
+                    notificationRepository.saveAndFlush(n);
                 });
+        return notificationRepository.countByUserIdAndReadFalse(userId);
     }
 
     @Transactional
-    public void markAllRead(Long userId) {
+    public long markAllRead(Long userId) {
         notificationRepository.markAllRead(userId);
+        return 0L;
     }
 
     /** Called by the daily cleanup job: notifications are kept for 90 days. */

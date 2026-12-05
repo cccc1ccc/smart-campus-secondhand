@@ -21,7 +21,8 @@ import java.time.Instant;
 @Table(name = "notifications", indexes = {
         @Index(name = "idx_notification_user", columnList = "user_id"),
         @Index(name = "idx_notification_unread", columnList = "user_id,is_read"),
-        @Index(name = "idx_notification_created", columnList = "created_at")
+        @Index(name = "idx_notification_created", columnList = "created_at"),
+        @Index(name = "idx_notification_priority", columnList = "user_id,score,created_at")
 })
 public class Notification {
 
@@ -52,6 +53,10 @@ public class Notification {
 
     @Column(name = "is_read", nullable = false)
     private boolean read = false;
+
+    /** Match score for MATCH_FOUND entries; null for status and price notifications. */
+    @Column(name = "score")
+    private Double score;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
@@ -118,6 +123,14 @@ public class Notification {
 
     public void setRead(boolean read) {
         this.read = read;
+    }
+
+    public Double getScore() {
+        return score;
+    }
+
+    public void setScore(Double score) {
+        this.score = score;
     }
 
     public Instant getCreatedAt() {

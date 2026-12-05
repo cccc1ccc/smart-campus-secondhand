@@ -12,7 +12,17 @@ import java.time.Instant;
 
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
 
-    Page<Notification> findByUserIdOrderByCreatedAtDesc(Long userId, Pageable pageable);
+    /**
+     * Match notifications are ranked by score first, newest second. Status and price
+     * notifications have no score, so coalesce keeps them below scored matches.
+     */
+    @Query(value = """
+            select n from Notification n
+            where n.user.id = :userId
+            order by coalesce(n.score, 0) desc, n.createdAt desc
+            """,
+            countQuery = "select count(n) from Notification n where n.user.id = :userId")
+    Page<Notification> findForUserByPriority(@Param("userId") Long userId, Pageable pageable);
 
     long countByUserIdAndReadFalse(Long userId);
 
