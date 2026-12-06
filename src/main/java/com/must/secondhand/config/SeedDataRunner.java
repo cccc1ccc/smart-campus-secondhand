@@ -39,7 +39,7 @@ import java.util.Random;
 public class SeedDataRunner implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(SeedDataRunner.class);
-    private static final String DEMO_PASSWORD = "Password123";
+    private static final String DEMO_PASSWORD = "DemoOnly123!";
 
     private final UserRepository userRepository;
     private final ListingRepository listingRepository;
@@ -93,38 +93,36 @@ public class SeedDataRunner implements ApplicationRunner {
         // 50-active-listing limit and remain usable for the live demonstration.
         createBulkListings(students.subList(8, students.size()), bulk);
 
-        log.info("Seed finished in {} ms: {} students, {} listings ({} curated), {} active requests",
+        log.info("Seed finished in {} ms: {} users, {} listings ({} curated), {} active requests",
                 Duration.between(start, Instant.now()).toMillis(),
                 students.size(), listingRepository.count(), curated, requests.size());
-        log.info("Demo login -> student number 1240016186, password {}", DEMO_PASSWORD);
     }
 
     // ---------------------------------------------------------------- students
 
     private List<User> createStudents() {
         String[][] rows = {
-                {"Wu Yutong", "1240016186", "wu.yutong@student.must.edu.mo"},
-                {"Wang Yike", "1240012305", "wang.yike@student.must.edu.mo"},
-                {"Chen Moxiong", "1240008865", "chen.moxiong@student.must.edu.mo"},
-                {"Gao Shengzhe", "1240008949", "gao.shengzhe@student.must.edu.mo"},
-                {"Ao Iek Hou", "1240010111", "ao.iekhou@student.must.edu.mo"},
-                {"Chan Ka Ian", "1240011222", "chan.kaian@student.must.edu.mo"},
-                {"Lei Chi Fong", "1240012333", "lei.chifong@student.must.edu.mo"},
-                {"Ho Weng Ian", "1240013444", "ho.wengian@student.must.edu.mo"},
-                {"Lam Chi Wai", "1240014501", "lam.chiwai@student.must.edu.mo"},
-                {"Wong Mei Ling", "1240014502", "wong.meiling@student.must.edu.mo"},
-                {"Cheong Hou In", "1240014503", "cheong.houin@student.must.edu.mo"},
-                {"Fong Ka Kit", "1240014504", "fong.kakit@student.must.edu.mo"},
-                {"Ieong Sin Hang", "1240014505", "ieong.sinhang@student.must.edu.mo"},
-                {"Tam Wai Lok", "1240014506", "tam.wailok@student.must.edu.mo"},
-                {"Kwok Hoi Ying", "1240014507", "kwok.hoiying@student.must.edu.mo"},
-                {"Ng Chi Hang", "1240014508", "ng.chihang@student.must.edu.mo"}
+                {"Demo Seller 01", "9000000001", "demo01@example.test"},
+                {"Demo Seller 02", "9000000002", "demo02@example.test"},
+                {"Demo Buyer 01", "9000000003", "demo03@example.test"},
+                {"Demo Buyer 02", "9000000004", "demo04@example.test"},
+                {"Demo User 05", "9000000005", "demo05@example.test"},
+                {"Demo User 06", "9000000006", "demo06@example.test"},
+                {"Demo User 07", "9000000007", "demo07@example.test"},
+                {"Demo User 08", "9000000008", "demo08@example.test"},
+                {"Demo User 09", "9000000009", "demo09@example.test"},
+                {"Demo User 10", "9000000010", "demo10@example.test"},
+                {"Demo User 11", "9000000011", "demo11@example.test"},
+                {"Demo User 12", "9000000012", "demo12@example.test"},
+                {"Demo User 13", "9000000013", "demo13@example.test"},
+                {"Demo User 14", "9000000014", "demo14@example.test"},
+                {"Demo User 15", "9000000015", "demo15@example.test"},
+                {"Demo User 16", "9000000016", "demo16@example.test"}
         };
         List<User> students = new ArrayList<>();
         String hash = passwordEncoder.encode(DEMO_PASSWORD);
         for (String[] row : rows) {
             User user = new User(row[0], row[1], row[2], hash);
-            user.setContact("+853 6" + row[1].substring(row[1].length() - 7));
             user.setCreatedAt(Instant.now());
             students.add(userRepository.save(user));
         }

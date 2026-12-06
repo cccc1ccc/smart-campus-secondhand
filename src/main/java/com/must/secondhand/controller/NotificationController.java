@@ -46,14 +46,14 @@ public class NotificationController {
     }
 
     @PostMapping("/{id}/read")
-    public ApiResponse<Void> markRead(@PathVariable Long id, HttpSession session) {
-        notificationService.markRead(SessionSupport.requireUserId(session), id);
-        return ApiResponse.ok("Marked as read", null);
+    public ApiResponse<Map<String, Object>> markRead(@PathVariable Long id, HttpSession session) {
+        long unread = notificationService.markRead(SessionSupport.requireUserId(session), id);
+        return ApiResponse.ok("Marked as read", Map.of("unread", unread));
     }
 
     @PostMapping("/read-all")
-    public ApiResponse<Void> markAllRead(HttpSession session) {
-        notificationService.markAllRead(SessionSupport.requireUserId(session));
-        return ApiResponse.ok("All notifications marked as read", null);
+    public ApiResponse<Map<String, Object>> markAllRead(HttpSession session) {
+        long unread = notificationService.markAllRead(SessionSupport.requireUserId(session));
+        return ApiResponse.ok("All notifications marked as read", Map.of("unread", unread));
     }
 }

@@ -6,6 +6,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
@@ -31,6 +32,8 @@ public record ListingForm(
         @Digits(integer = 8, fraction = 2, message = "Price must have at most 2 decimal places")
         BigDecimal price,
 
+        @Size(max = 300, message = "Photo URL must be at most 300 characters")
+        @Pattern(regexp = "^(https?://\\S{1,290})?$", message = "Photo URL must be an http(s) link")
         String photoUrl
 ) {
 }

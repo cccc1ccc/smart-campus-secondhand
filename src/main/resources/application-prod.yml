@@ -1,0 +1,23 @@
+# Production profile baseline. Do not use the demo profile for real user data.
+server:
+  error:
+    include-message: never
+    include-stacktrace: never
+  servlet:
+    session:
+      cookie:
+        secure: ${SESSION_COOKIE_SECURE:true}
+
+app:
+  seed:
+    enabled: false
+
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+logging:
+  level:
+    root: WARN
+    com.must.secondhand: INFO

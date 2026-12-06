@@ -20,6 +20,11 @@ const esc = (value) => String(value === null || value === undefined ? '' : value
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
+/** Escapes interpolated values before they enter an innerHTML-bound translation. */
+const tEsc = (key, params) => t(key, Object.fromEntries(
+    Object.entries(params || {}).map(([name, value]) => [name, esc(value)])
+));
+
 const money = (value) => 'MOP ' + Number(value || 0).toFixed(2);
 
 const statusLabel = (status) => t('state.' + status);
@@ -46,7 +51,12 @@ function toast(message, isError = false) {
 }
 
 async function api(path, options = {}) {
-    const request = { method: options.method || 'GET', headers: {}, credentials: 'same-origin' };
+    const request = {
+        method: options.method || 'GET',
+        headers: {},
+        credentials: 'same-origin',
+        cache: 'no-store'
+    };
     if (options.body !== undefined) {
         request.headers['Content-Type'] = 'application/json';
         request.body = JSON.stringify(options.body);
@@ -462,7 +472,7 @@ async function listingView(id) {
                 <div class="detail-head">
                     <div>
                         <h1 style="margin-bottom:6px">${esc(listing.title)}</h1>
-                        <div class="listing-meta">${t('detail.listedOn', { date: dayStr(listing.createdAt), seller: listing.sellerName })}</div>
+                        <div class="listing-meta">${tEsc('detail.listedOn', { date: dayStr(listing.createdAt), seller: listing.sellerName })}</div>
                     </div>
                     <div class="detail-price">${money(listing.price)}</div>
                 </div>
@@ -848,14 +858,14 @@ async function matchesView() {
                             <span style="font-weight:600;color:var(--text-soft);font-size:14px">· ${money(listing.price)}</span>
                         </h3>
                         <div class="listing-meta">
-                            ${t('match.listingLine', {
+                            ${tEsc('match.listingLine', {
                                 condition: conditionLabel(listing.condition),
                                 category: categoryLabel(listing.category),
                                 seller: listing.sellerName
                             })}
                         </div>
                         <div class="listing-meta" style="margin-top:6px">
-                            ${t('match.requestLine', {
+                            ${tEsc('match.requestLine', {
                                 keywords: request.keywords,
                                 min: money(request.minBudget),
                                 max: money(request.maxBudget),
@@ -910,29 +920,74 @@ async function favoritesView() {
 
 /* ----------------------------------------------------------- notifications */
 
-async function notificationsView() {
-    if (!requireLogin()) {
-        return;
-    }
-    const page = (await api('/notifications?page=0&size=30')).data;
-    const view = document.getElementById('view');
-
-    const items = page.items.map((item) => `
+function notificationItem(item) {
+    return `
         <div class="card tight" style="border-left:3px solid ${item.read ? 'var(--border)' : 'var(--accent)'}">
             <div class="row" style="justify-content:space-between;align-items:flex-start">
                 <div>
-                    <div class="row" style="gap:8px">
+                    <div class="row" style="gap:8px;flex-wrap:wrap">
                         <strong>${esc(item.title)}</strong>
                         ${item.read ? '' : `<span class="badge-pill badge-accent">${t('common.new')}</span>`}
+                        ${item.score === null || item.score === undefined ? '' :
+                            `<span class="badge-pill">${t('notif.score', { score: Number(item.score).toFixed(2) })}</span>`}
+                        ${item.listingStatus
+                            ? `<span class="badge-pill status-${item.listingStatus}">${statusLabel(item.listingStatus)}</span>`
+                            : ''}
                     </div>
                     <div style="color:var(--text-soft);font-size:13.5px;margin-top:4px">${esc(item.body)}</div>
                     <div class="listing-meta" style="margin-top:6px">
                         ${dateStr(item.createdAt)}
-                        ${item.listingId ? `· <a href="#/listing/${item.listingId}">${t('notif.openListing')}</a>` : ''}
+                        ${item.listingId ? `· <a href="#/listing/${item.listingId}?from=notifications" data-notif-read="${item.id}">${t('notif.openListing')}</a>` : ''}
                     </div>
                 </div>
                 ${item.read ? '' : `<button class="btn btn-sm btn-ghost" data-read="${item.id}">${t('common.markRead')}</button>`}
             </div>
+        </div>`;
+}
+
+async function notificationsView(pageNumber = 0) {
+    if (!requireLogin()) {
+        return;
+    }
+    const page = (await api('/notifications?page=' + pageNumber + '&size=30')).data;
+    const view = document.getElementById('view');
+    view.dataset.notifPage = String(pageNumber);
+
+    // Group by want-to-buy request: status updates first, then each request (newest request
+    // first, best match score first inside the group), finally notifications without a request.
+    const groupMap = new Map();
+    page.items.forEach((item) => {
+        const isStatus = item.type === 'STATUS_CHANGED';
+        const hasRequest = item.requestId !== null && item.requestId !== undefined;
+        const key = isStatus ? 'status' : (hasRequest ? `request-${item.requestId}` : 'other');
+        if (!groupMap.has(key)) {
+            groupMap.set(key, {
+                label: isStatus
+                    ? t('notif.statusGroup')
+                    : hasRequest
+                        ? t('notif.requestGroup', { label: item.requestLabel || ('#' + item.requestId) })
+                        : t('notif.otherGroup'),
+                items: []
+            });
+        }
+        groupMap.get(key).items.push(item);
+    });
+    const statusGroup = groupMap.get('status');
+    const groups = [...groupMap.values()].filter((group) => group !== statusGroup);
+    if (statusGroup) {
+        groups.unshift(statusGroup);
+    }
+    groups.forEach((group) => {
+        group.items.sort((a, b) => {
+            const left = a.score === null || a.score === undefined ? -1 : a.score;
+            const right = b.score === null || b.score === undefined ? -1 : b.score;
+            return (right - left) || (new Date(b.createdAt) - new Date(a.createdAt));
+        });
+    });
+    const groupedHtml = groups.map((group) => `
+        <div style="margin-top:18px">
+            <h3 style="margin:0 0 8px;font-size:15px;color:var(--text-soft)">${esc(group.label)}</h3>
+            <div class="stack">${group.items.map(notificationItem).join('')}</div>
         </div>`).join('');
 
     view.innerHTML = `
@@ -940,23 +995,44 @@ async function notificationsView() {
             <div><h1>${t('notif.title')}</h1><p>${t('notif.subtitle')}</p></div>
             <button class="btn" id="read-all">${t('notif.markAll')}</button>
         </div>
-        ${page.items.length ? `<div class="stack">${items}</div>` : `<div class="empty"><span class="big">🔔</span>
-            <h2>${t('notif.emptyTitle')}</h2><p>${t('notif.emptyHint')}</p></div>`}`;
+        ${page.items.length ? `<div class="stack">${groupedHtml}</div>`
+            : `<div class="empty"><span class="big">🔔</span>
+                <h2>${t('notif.emptyTitle')}</h2><p>${t('notif.emptyHint')}</p></div>`}
+        ${pagination(page)}`;
 
-    const readAll = document.getElementById('read-all');
-    if (readAll) {
-        readAll.addEventListener('click', async () => {
-            await api('/notifications/read-all', { method: 'POST' });
-            state.unread = 0;
-            renderChrome();
-            notificationsView();
-        });
-    }
-    view.querySelectorAll('[data-read]').forEach((button) => {
-        button.addEventListener('click', async () => {
-            await api('/notifications/' + button.dataset.read + '/read', { method: 'POST' });
-            refreshUnread();
-            notificationsView();
+    view.onclick = async (event) => {
+        const readButton = event.target.closest('[data-read]');
+        const readAll = event.target.closest('#read-all');
+        const pageButton = event.target.closest('[data-page]');
+        try {
+            if (readButton) {
+                readButton.disabled = true;
+                const result = await api('/notifications/' + readButton.dataset.read + '/read', { method: 'POST' });
+                state.unread = Number(result.data.unread);
+                renderChrome();
+                await notificationsView(Number(view.dataset.notifPage));
+            } else if (readAll) {
+                readAll.disabled = true;
+                const result = await api('/notifications/read-all', { method: 'POST' });
+                state.unread = Number(result.data.unread);
+                renderChrome();
+                await notificationsView(Number(view.dataset.notifPage));
+            } else if (pageButton) {
+                await notificationsView(Number(pageButton.dataset.page));
+            }
+        } catch (error) {
+            toast(error.message);
+        }
+    };
+    view.querySelectorAll('[data-notif-read]').forEach((link) => {
+        link.addEventListener('click', async () => {
+            try {
+                const result = await api('/notifications/' + link.dataset.notifRead + '/read', { method: 'POST' });
+                state.unread = Number(result.data.unread);
+                renderChrome();
+            } catch (ignored) {
+                /* The listing page still opens if marking read fails. */
+            }
         });
     });
 }
@@ -1085,11 +1161,6 @@ function loginView() {
                     <button class="btn btn-primary btn-block" type="submit">${t('login.submit')}</button>
                 </form>
                 <p style="margin-top:14px;font-size:13.5px">${t('login.noAccount')} <a href="#/register">${t('common.register')}</a></p>
-                <div class="demo-hint">
-                    <strong>${t('login.demoTitle')}</strong><br>
-                    ${t('login.demoSeller')} <code>1240016186</code> · password <code>Password123</code><br>
-                    ${t('login.demoBuyer')} <code>1240008865</code>
-                </div>
             </div>
         </div>`;
 
@@ -1131,7 +1202,18 @@ function registerView() {
                     </div>
                     <div class="field">
                         <label for="reg-email">${t('reg.email')}</label>
-                        <input id="reg-email" type="email" maxlength="120" required>
+                        <input id="reg-email" type="email" maxlength="120" autocomplete="email"
+                               placeholder="studentNo@student.must.edu.mo" required>
+                        <p style="margin:4px 0 0;font-size:12.5px;color:var(--text-soft)">${t('reg.emailHint')}</p>
+                    </div>
+                    <div class="field">
+                        <label for="reg-code">${t('reg.code')}</label>
+                        <div style="display:flex;gap:8px">
+                            <input id="reg-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+                                   autocomplete="one-time-code" style="flex:1" required>
+                            <button class="btn" type="button" id="send-code">${t('reg.sendCode')}</button>
+                        </div>
+                        <p style="margin:4px 0 0;font-size:12.5px;color:var(--text-soft)">${t('reg.codeHint')}</p>
                     </div>
                     <div class="field-row">
                         <div class="field">
@@ -1149,6 +1231,26 @@ function registerView() {
             </div>
         </div>`;
 
+    const sendCode = document.getElementById('send-code');
+    sendCode.addEventListener('click', async () => {
+        const email = document.getElementById('reg-email').value.trim();
+        if (!email.toLowerCase().endsWith('@student.must.edu.mo')) {
+            toast(t('reg.mustEmail'), true);
+            return;
+        }
+        sendCode.disabled = true;
+        try {
+            await api('/auth/verification-code', { method: 'POST', body: { email } });
+            toast(t('reg.codeSent'));
+            setTimeout(() => {
+                sendCode.disabled = false;
+            }, 60_000);
+        } catch (error) {
+            sendCode.disabled = false;
+            toast(error.message, true);
+        }
+    });
+
     document.getElementById('register-form').addEventListener('submit', async (event) => {
         event.preventDefault();
         try {
@@ -1158,6 +1260,7 @@ function registerView() {
                     name: document.getElementById('reg-name').value.trim(),
                     studentNo: document.getElementById('reg-no').value.trim(),
                     email: document.getElementById('reg-email').value.trim(),
+                    verificationCode: document.getElementById('reg-code').value.trim(),
                     password: document.getElementById('reg-password').value,
                     confirmPassword: document.getElementById('reg-confirm').value
                 }

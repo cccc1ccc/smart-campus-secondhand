@@ -83,7 +83,7 @@ public class BuyRequestService {
         request.setStatus(RequestStatus.CLOSED);
         request.setUpdatedAt(Instant.now());
         request = buyRequestRepository.save(request);
-        matchingService.closeMatchesOfRequest(requestId);
+        matchingService.closeMatchesOfRequest(requestId, true);
         return RequestView.of(request);
     }
 
@@ -92,12 +92,6 @@ public class BuyRequestService {
         return buyRequestRepository.findByBuyerIdOrderByCreatedAtDesc(userId).stream()
                 .map(RequestView::of)
                 .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public RequestView detail(Long requestId) {
-        return RequestView.of(buyRequestRepository.findById(requestId)
-                .orElseThrow(() -> BizException.notFound("Request not found")));
     }
 
     private BuyRequest requireOwned(Long userId, Long requestId) {

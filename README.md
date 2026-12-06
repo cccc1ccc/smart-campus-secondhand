@@ -1,5 +1,7 @@
 # Smart Campus Second-hand Trading Platform
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Course: Software Engineering (MUST) &nbsp;|&nbsp; Homework ID: Task1 — Project Proposal
 Group Number: 11 &nbsp;|&nbsp; Group Name: SeekDeep
 Team Leader: Wu Yutong (1240016186)
@@ -8,12 +10,73 @@ A campus marketplace for Macau University of Science and Technology students to 
 second-hand items, search and filter listings, post want-to-buy requests, and receive
 automatic buyer-seller matches.
 
-> **Version 1.0 (first implementation) is in this repository.** The running code, the
-> rule-based matching engine, the demo data and the test report are described in
-> [Section 11](#11-version-10--implementation). The interface ships in **English and 中文**
-> with a switch in the header. Quick start:
-> `mvn spring-boot:run` → <http://localhost:8080> → log in with student number
-> `1240016186` / `Password123`.
+## Current status
+
+Campus Loop is an **online friends beta** for MUST students. The application is code-complete and
+tested; a public URL has not been attached yet because hosting and SMTP credentials are still needed.
+
+| Area | Current state |
+|---|---|
+| Access | Registration requires a verified `@student.must.edu.mo` mailbox |
+| Registration | Six-digit e-mail code; 10-minute expiry, single use, 5 attempts, 60-second resend cooldown |
+| Core flows | Browse/search, publish, edit/delete, favorites, want-to-buy requests, automatic matching, notifications, profile |
+| Security | Escaped user content, explicit public API allowlist, disabled H2 console, CSP/HSTS, secure session cookie in online profiles |
+| Persistence | MySQL online; H2 file database for local development |
+| Payments | Intentionally out of scope; the project does not process money |
+| Quality | 72 tests passing; 160 mutants with 89.40% mutation score on the three core classes |
+| Deployment | Docker + MySQL + Caddy for VPS; a Railway configuration is also included |
+| Live URL | Not deployed yet |
+
+### Implemented behaviour
+
+- Students can publish listings with category, condition, price, description and optional image URL.
+- Search supports keyword, category, condition, budget range, sorting and pagination.
+- Buyers can post requests; the rule engine matches category, budget, condition and keywords, then
+  sends in-system notifications to both sides.
+- Listing state moves through Available, Reserved and Sold with a status history.
+- Accounts are protected by BCrypt hashes and a five-attempt, ten-minute lockout.
+- The interface switches between English and Simplified Chinese.
+
+### Quality snapshot
+
+| Check | Result |
+|---|---:|
+| JUnit 5 suite | 72 passed, 0 failed |
+| Whole-project line coverage | 41.94% |
+| Whole-project branch coverage | 40.52% |
+| Mutation testing | 160 mutants, 135 detected, 89.40% score, 0 invalid |
+| Packaging | `mvnw.cmd clean verify` succeeds |
+
+Coverage is concentrated on the core service and registration paths. Controller, repository and
+browser-level integration coverage are still future work. See
+[`docs/testing/LLM_TESTING.md`](docs/testing/LLM_TESTING.md) for the reproducible test and mutation
+record.
+
+## Online friends beta
+
+The first online release is packaged for Docker with MySQL and automatic HTTPS. Registration is
+restricted to verified **`@student.must.edu.mo`** addresses: the server sends a six-digit, single-use
+code that expires in ten minutes. See [deploy/README.md](deploy/README.md) for the VPS, DNS, SMTP and
+TLS checklist, or [deploy/RAILWAY.md](deploy/RAILWAY.md) for the lower-maintenance managed route.
+
+```bash
+cp .env.example .env
+docker compose up -d --build       # requires SMTP settings in .env
+```
+
+The online database starts empty; the fictional demo accounts exist only in the local default
+profile. This is a friends-only beta, not a real trading or payment service. Security reports
+should follow [SECURITY.md](SECURITY.md).
+
+### Local quick start
+
+```bash
+mvnw.cmd spring-boot:run
+```
+
+Open <http://localhost:8080>. Local development seeds fictional accounts; the primary demo login is
+student number `9000000001` / `DemoOnly123!`. In local development, verification codes are printed in
+the server console instead of being e-mailed.
 
 ---
 
@@ -184,7 +247,7 @@ switched to Chinese at runtime — see [11.10](#1110-interface-language-english-
 | REQ-5.1 Automatic matching | Done | `MatchingService` + `TextSimilarity` |
 | REQ-6.1 Favorites | Done | `FavoriteService`, 200 per user, price/status change notifications |
 | REQ-7.1 Transaction status | Done | `ListingService#changeStatus` + `listing_status_history` timeline |
-| REQ-8.1 Notifications | Done | `NotificationService`, bell counter, mark one / mark all, 90-day purge job |
+| REQ-8.1 Notifications | Done | `NotificationService`, live bell counter, mark one / mark all, notifications grouped by want-to-buy request with match-score ranking, seller notice when a request closes, 90-day purge job |
 
 ### 11.2 How to run
 
@@ -207,18 +270,22 @@ mysql -u root -p -e "CREATE DATABASE secondhand CHARACTER SET utf8mb4 COLLATE ut
 mvn spring-boot:run -Dspring-boot.run.profiles=mysql   # DB_USER / DB_PASSWORD env vars
 ```
 
-On the first start the seeder creates **16 students**, **5,000 listings** and **8 active
-want-to-buy requests**, and runs the matcher so the Matches page is populated immediately.
-Set `--app.seed.enabled=false` to start with an empty database.
+On the first start the seeder creates **16 fictional demo users**, **5,000 listings** and
+**8 active want-to-buy requests**, and runs the matcher so the Matches page is populated
+immediately. Set `--app.seed.enabled=false` to start with an empty database.
 
-### 11.3 Demo accounts (all use password `Password123`)
+### 11.3 Demo accounts (local default profile only)
+
+These accounts use reserved `example.test` addresses and intentionally fake identities. They are
+for local development and course demonstrations. The online profile disables seed data, so these
+accounts do not exist there.
 
 | Student number | Name | Useful for |
 | --- | --- | --- |
-| `1240016186` | Wu Yutong | Seller: monitor, mouse, CLRS textbook, desk, charger, headphones |
-| `1240008865` | Chen Moxiong | Buyer with an active `monitor 24 inch hdmi ips` request |
-| `1240008949` | Gao Shengzhe | Buyer with `algorithm textbook clrs` and `calculator ti-84` requests |
-| `1240012305` | Wang Yike | Buyer with an active `mouse wireless logitech` request |
+| `9000000001` | Demo Seller 01 | Seller: monitor, mouse, CLRS textbook, desk, charger, headphones |
+| `9000000003` | Demo Buyer 01 | Buyer with an active `monitor 24 inch hdmi ips` request |
+| `9000000004` | Demo Buyer 02 | Buyer with `algorithm textbook clrs` and `calculator ti-84` requests |
+| `9000000002` | Demo Seller 02 | Buyer with an active `mouse wireless logitech` request |
 
 ### 11.4 Code layout
 
@@ -300,9 +367,22 @@ every sub-score so the result stays explainable.
 
 ### 11.8 Tests
 
-`mvn test` runs 14 JUnit 5 tests: six on text similarity and eight on the matching rule
-(category gate, budget boundaries, condition gate, weak keywords, reserved/sold listings and
-condition grading). All pass.
+`mvnw.cmd clean test` runs 72 JUnit 5 tests with JaCoCo coverage: text tokenisation and weighting,
+matching gates and boundaries, registration/login lockout, MUST student e-mail verification, match
+creation/reopen/close, seller notices when a request closes, scheduled matching, API authorization,
+browser security headers, notification read counts, request grouping and score ordering. All pass.
+
+Mutation testing uses PIT 1.30.2 on `TextSimilarity`, `MatchingService` and `AuthService`:
+
+```bat
+mvnw.cmd org.pitest:pitest-maven:mutationCoverage
+java tools/MutationReport.java --pit target/pit-reports/mutations.xml --out target/mutation-report
+```
+
+The reproducible baseline, prompt log, survivor analysis and rubric limitations are in
+[`docs/testing/LLM_TESTING.md`](docs/testing/LLM_TESTING.md). Normalized result files are committed
+under `docs/testing/results/`. Public-release security changes and residual risks are recorded in
+[`docs/PUBLIC_RELEASE.md`](docs/PUBLIC_RELEASE.md).
 
 ### 11.9 Known limitations in version 1
 

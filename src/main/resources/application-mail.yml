@@ -1,0 +1,22 @@
+# SMTP is mandatory for public profiles. Missing values fail at startup instead of silently
+# exposing a registration flow that cannot deliver codes.
+spring:
+  mail:
+    host: ${MAIL_HOST}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+
+app:
+  verification:
+    from: ${MAIL_FROM}
+    ttl-seconds: 600
+    resend-cooldown-seconds: 60
+    daily-limit: 5
+    max-attempts: 5

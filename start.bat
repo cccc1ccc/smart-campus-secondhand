@@ -21,7 +21,7 @@ if not "%NO_BROWSER%"=="1" start "" /min "%~dp0open-browser.bat" %APP_PORT% "%AP
 echo ================================================================
 echo  Campus Loop - MUST smart campus second-hand platform
 echo  URL: %APP_URL%
-echo  Demo login: student number 1240016186 / Password123
+echo  Demo login: student number 9000000001 / DemoOnly123!
 echo  Close this window to stop the server.
 echo ================================================================
 echo.
