@@ -58,6 +58,7 @@ this file instead of from memory.
 | D14 | Registration for the online beta is limited to **verified `@student.must.edu.mo` mailboxes** via a one-time 6-digit e-mail code. | Keeps the hosted instance a real campus product, prevents open sign-ups and fake accounts, and exercises a real e-mail integration; a logging sender keeps local development possible without SMTP credentials. |
 | D15 | The public demo is **security-hardened by default** (allowlisted public APIs, escaped content, disabled H2 console, security headers, no-store on `/api/**`). | The beta is reachable by strangers, so private endpoints and stored user content must not be exposed; headers and caching rules are cheap, standard defences. |
 | D16 | In-system notifications **store the match score and sort by score then recency**; new matches append instead of evicting earlier ones. | A user should see the strongest matches first and keep the full history; fixing the stale unread count removes a visible beta bug. |
+| D17 | Tests and mutation runs are **local only**; GitHub Actions workflows (CI, mutation, publish-image) are not used. | The team runs `mvnw clean verify` and PIT on the local machine, so cloud CI adds no value for this project and its workflow-scope permission requirement is unnecessary overhead. |
 
 ## 3. Member Ownership (fixed)
 
@@ -97,7 +98,7 @@ Pair A = Wu Yutong & Wang Yike; Pair B = Chen Moxiong & Gao Shengzhe.
 | A10 | e-mail via the host SMTP service — implemented for **registration verification codes** (`SmtpVerificationSender`, Brevo) in the online beta; still optional for in-system notifications | Wu Yutong | **done for verification codes 2026-12-03** |
 | A11 | bilingual notification bodies (store a message key + parameters instead of a fixed English sentence) | not assigned | backlog |
 | A12 | Attach a public URL / host the beta (needs hosting + SMTP credentials) | Wu Yutong | pending |
-| A13 | Upload the three `.github/workflows/*.yml` files (CI, mutation, publish-image) — blocked by GitHub token lacking `workflow` scope | Wu Yutong | pending |
+| A13 | ~~GitHub Actions workflows (CI, mutation, publish-image)~~ — **dropped**; tests and mutation runs happen on the local machine only | Wu Yutong | **cancelled 2026-12-06** |
 | A14 | Course criterion ">=50 stars" — repository currently has 0 stars; not claimed | whole team | open |
 
 ## 6. Definition Of Done (Proposal Stage)

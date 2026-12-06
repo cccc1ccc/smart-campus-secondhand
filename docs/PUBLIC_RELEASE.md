@@ -40,7 +40,7 @@ payments.
 - A reused student number was rejected
 - A second code request during cooldown returned 429
 - CSP and related headers are present
-- Both Compose files and all workflow/YAML files parse successfully
+- Both Compose files parse successfully
 
 Not verified locally:
 
