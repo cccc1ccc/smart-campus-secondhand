@@ -920,29 +920,32 @@ async function favoritesView() {
 
 /* ----------------------------------------------------------- notifications */
 
-function notificationItems(items) {
-    return items.map((item) => `
+function notificationItem(item) {
+    return `
         <div class="card tight" style="border-left:3px solid ${item.read ? 'var(--border)' : 'var(--accent)'}">
             <div class="row" style="justify-content:space-between;align-items:flex-start">
                 <div>
-                    <div class="row" style="gap:8px">
+                    <div class="row" style="gap:8px;flex-wrap:wrap">
                         <strong>${esc(item.title)}</strong>
                         ${item.read ? '' : `<span class="badge-pill badge-accent">${t('common.new')}</span>`}
                         ${item.score === null || item.score === undefined ? '' :
-                            `<span class="badge-pill">${t('notif.score')} ${esc(Number(item.score).toFixed(2))}</span>`}
+                            `<span class="badge-pill">${t('notif.score', { score: Number(item.score).toFixed(2) })}</span>`}
+                        ${item.listingStatus
+                            ? `<span class="badge-pill status-${item.listingStatus}">${statusLabel(item.listingStatus)}</span>`
+                            : ''}
                     </div>
                     <div style="color:var(--text-soft);font-size:13.5px;margin-top:4px">${esc(item.body)}</div>
                     <div class="listing-meta" style="margin-top:6px">
                         ${dateStr(item.createdAt)}
-                        ${item.listingId ? `· <a href="#/listing/${item.listingId}">${t('notif.openListing')}</a>` : ''}
+                        ${item.listingId ? `· <a href="#/listing/${item.listingId}?from=notifications" data-notif-read="${item.id}">${t('notif.openListing')}</a>` : ''}
                     </div>
                 </div>
                 ${item.read ? '' : `<button class="btn btn-sm btn-ghost" data-read="${item.id}">${t('common.markRead')}</button>`}
             </div>
-        </div>`).join('');
+        </div>`;
 }
 
-async function notificationsView(pageNumber = 0, append = false) {
+async function notificationsView(pageNumber = 0) {
     if (!requireLogin()) {
         return;
     }
@@ -950,55 +953,88 @@ async function notificationsView(pageNumber = 0, append = false) {
     const view = document.getElementById('view');
     view.dataset.notifPage = String(pageNumber);
 
-    if (append) {
-        document.getElementById('notif-list').insertAdjacentHTML('beforeend', notificationItems(page.items));
-    } else {
-        view.innerHTML = `
-            <div class="page-head">
-                <div><h1>${t('notif.title')}</h1><p>${t('notif.subtitle')}</p></div>
-                <button class="btn" id="read-all">${t('notif.markAll')}</button>
-            </div>
-            ${page.items.length ? `<div class="stack" id="notif-list">${notificationItems(page.items)}</div>`
-                : `<div class="empty"><span class="big">🔔</span>
-                    <h2>${t('notif.emptyTitle')}</h2><p>${t('notif.emptyHint')}</p></div>`}
-            ${page.totalPages > 1 ? `<div style="text-align:center;margin-top:18px">
-                <button class="btn" id="notif-more">${t('notif.loadMore')}</button>
-            </div>` : ''}`;
-        view.onclick = async (event) => {
-            const readButton = event.target.closest('[data-read]');
-            const readAll = event.target.closest('#read-all');
-            const more = event.target.closest('#notif-more');
-            try {
-                if (readButton) {
-                    readButton.disabled = true;
-                    const result = await api('/notifications/' + readButton.dataset.read + '/read', { method: 'POST' });
-                    state.unread = Number(result.data.unread);
-                    renderChrome();
-                    await notificationsView();
-                } else if (readAll) {
-                    readAll.disabled = true;
-                    const result = await api('/notifications/read-all', { method: 'POST' });
-                    state.unread = Number(result.data.unread);
-                    renderChrome();
-                    await notificationsView();
-                } else if (more) {
-                    more.disabled = true;
-                    await notificationsView(Number(view.dataset.notifPage) + 1, true);
-                }
-            } catch (error) {
-                toast(error.message);
-            }
-        };
-    }
-
-    if (append) {
-        const more = document.getElementById('notif-more');
-        if (more && pageNumber + 1 >= page.totalPages) {
-            more.remove();
-        } else if (more) {
-            more.disabled = false;
+    // Group by want-to-buy request: status updates first, then each request (newest request
+    // first, best match score first inside the group), finally notifications without a request.
+    const groupMap = new Map();
+    page.items.forEach((item) => {
+        const isStatus = item.type === 'STATUS_CHANGED';
+        const hasRequest = item.requestId !== null && item.requestId !== undefined;
+        const key = isStatus ? 'status' : (hasRequest ? `request-${item.requestId}` : 'other');
+        if (!groupMap.has(key)) {
+            groupMap.set(key, {
+                label: isStatus
+                    ? t('notif.statusGroup')
+                    : hasRequest
+                        ? t('notif.requestGroup', { label: item.requestLabel || ('#' + item.requestId) })
+                        : t('notif.otherGroup'),
+                items: []
+            });
         }
+        groupMap.get(key).items.push(item);
+    });
+    const statusGroup = groupMap.get('status');
+    const groups = [...groupMap.values()].filter((group) => group !== statusGroup);
+    if (statusGroup) {
+        groups.unshift(statusGroup);
     }
+    groups.forEach((group) => {
+        group.items.sort((a, b) => {
+            const left = a.score === null || a.score === undefined ? -1 : a.score;
+            const right = b.score === null || b.score === undefined ? -1 : b.score;
+            return (right - left) || (new Date(b.createdAt) - new Date(a.createdAt));
+        });
+    });
+    const groupedHtml = groups.map((group) => `
+        <div style="margin-top:18px">
+            <h3 style="margin:0 0 8px;font-size:15px;color:var(--text-soft)">${esc(group.label)}</h3>
+            <div class="stack">${group.items.map(notificationItem).join('')}</div>
+        </div>`).join('');
+
+    view.innerHTML = `
+        <div class="page-head">
+            <div><h1>${t('notif.title')}</h1><p>${t('notif.subtitle')}</p></div>
+            <button class="btn" id="read-all">${t('notif.markAll')}</button>
+        </div>
+        ${page.items.length ? `<div class="stack">${groupedHtml}</div>`
+            : `<div class="empty"><span class="big">🔔</span>
+                <h2>${t('notif.emptyTitle')}</h2><p>${t('notif.emptyHint')}</p></div>`}
+        ${pagination(page)}`;
+
+    view.onclick = async (event) => {
+        const readButton = event.target.closest('[data-read]');
+        const readAll = event.target.closest('#read-all');
+        const pageButton = event.target.closest('[data-page]');
+        try {
+            if (readButton) {
+                readButton.disabled = true;
+                const result = await api('/notifications/' + readButton.dataset.read + '/read', { method: 'POST' });
+                state.unread = Number(result.data.unread);
+                renderChrome();
+                await notificationsView(Number(view.dataset.notifPage));
+            } else if (readAll) {
+                readAll.disabled = true;
+                const result = await api('/notifications/read-all', { method: 'POST' });
+                state.unread = Number(result.data.unread);
+                renderChrome();
+                await notificationsView(Number(view.dataset.notifPage));
+            } else if (pageButton) {
+                await notificationsView(Number(pageButton.dataset.page));
+            }
+        } catch (error) {
+            toast(error.message);
+        }
+    };
+    view.querySelectorAll('[data-notif-read]').forEach((link) => {
+        link.addEventListener('click', async () => {
+            try {
+                const result = await api('/notifications/' + link.dataset.notifRead + '/read', { method: 'POST' });
+                state.unread = Number(result.data.unread);
+                renderChrome();
+            } catch (ignored) {
+                /* The listing page still opens if marking read fails. */
+            }
+        });
+    });
 }
 
 /* ----------------------------------------------------------------- profile */

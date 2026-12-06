@@ -14,6 +14,8 @@ import com.must.secondhand.repository.ListingRepository;
 import com.must.secondhand.repository.MatchRecordRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +47,7 @@ public class MatchingService {
     public static final double SCORE_THRESHOLD = 0.70;
 
     private static final Logger log = LoggerFactory.getLogger(MatchingService.class);
+    private static final String REQUEST_CLOSED_TITLE = "Buyer closed their request";
 
     private final ListingRepository listingRepository;
     private final BuyRequestRepository buyRequestRepository;
@@ -274,11 +277,58 @@ public class MatchingService {
 
     @Transactional
     public void closeMatchesOfRequest(Long requestId) {
+        closeMatchesOfRequest(requestId, false);
+    }
+
+    /**
+     * Closes every open match of a request. When the buyer closed it, sellers are notified and
+     * obsolete match notifications are removed; other callers only close the records silently.
+     */
+    @Transactional
+    public void closeMatchesOfRequest(Long requestId, boolean buyerClosed) {
         for (MatchRecord match : matchRecordRepository.findByRequestIdAndStatus(requestId, MatchStatus.OPEN)) {
             match.setStatus(MatchStatus.CLOSED);
             match.setUpdatedAt(java.time.Instant.now());
             matchRecordRepository.save(match);
+
+            if (buyerClosed) {
+                notifySellerRequestClosed(match);
+            }
         }
+        if (buyerClosed) {
+            notificationService.deleteMatchNotifications(requestId);
+        }
+    }
+
+    /** One-time backfill for requests closed before seller close notices existed. */
+    @EventListener(ApplicationReadyEvent.class)
+    @Transactional
+    public void backfillClosedRequestNotices() {
+        try {
+            for (BuyRequest request : buyRequestRepository.findByStatus(RequestStatus.CLOSED)) {
+                if (notificationService.hasNotice(request.getId(), REQUEST_CLOSED_TITLE)) {
+                    continue;
+                }
+                for (MatchRecord match : matchRecordRepository.findByRequestId(request.getId())) {
+                    notifySellerRequestClosed(match);
+                }
+            }
+        } catch (RuntimeException ex) {
+            log.error("Could not backfill closed-request seller notices", ex);
+        }
+    }
+
+    private void notifySellerRequestClosed(MatchRecord match) {
+        Listing listing = match.getListing();
+        BuyRequest request = match.getRequest();
+        notificationService.notifyUser(
+                listing.getSeller().getId(),
+                NotificationType.STATUS_CHANGED,
+                REQUEST_CLOSED_TITLE,
+                "Buyer " + request.getBuyer().getName() + " closed the request \"" + request.getKeywords()
+                        + "\" that matched your listing \"" + listing.getTitle() + "\".",
+                listing.getId(),
+                request.getId());
     }
 
     @Transactional(readOnly = true)

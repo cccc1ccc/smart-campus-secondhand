@@ -22,7 +22,8 @@ import java.time.Instant;
         @Index(name = "idx_notification_user", columnList = "user_id"),
         @Index(name = "idx_notification_unread", columnList = "user_id,is_read"),
         @Index(name = "idx_notification_created", columnList = "created_at"),
-        @Index(name = "idx_notification_priority", columnList = "user_id,score,created_at")
+        @Index(name = "idx_notification_priority", columnList = "user_id,score,created_at"),
+        @Index(name = "idx_notification_request", columnList = "user_id,request_id,score,created_at")
 })
 public class Notification {
 
@@ -50,6 +51,10 @@ public class Notification {
 
     @Column(name = "request_id")
     private Long requestId;
+
+    /** Keywords of the related want-to-buy request, used as the group title. */
+    @Column(name = "request_label", length = 120)
+    private String requestLabel;
 
     @Column(name = "is_read", nullable = false)
     private boolean read = false;
@@ -115,6 +120,14 @@ public class Notification {
 
     public void setRequestId(Long requestId) {
         this.requestId = requestId;
+    }
+
+    public String getRequestLabel() {
+        return requestLabel;
+    }
+
+    public void setRequestLabel(String requestLabel) {
+        this.requestLabel = requestLabel;
     }
 
     public boolean isRead() {

@@ -181,6 +181,8 @@ p { margin: 0 0 10px; }
     place-items: center;
 }
 
+.badge[hidden] { display: none; }
+
 .account {
     position: relative;
 }

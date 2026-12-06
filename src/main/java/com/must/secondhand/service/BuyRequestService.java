@@ -83,7 +83,7 @@ public class BuyRequestService {
         request.setStatus(RequestStatus.CLOSED);
         request.setUpdatedAt(Instant.now());
         request = buyRequestRepository.save(request);
-        matchingService.closeMatchesOfRequest(requestId);
+        matchingService.closeMatchesOfRequest(requestId, true);
         return RequestView.of(request);
     }
 

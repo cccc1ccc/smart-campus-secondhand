@@ -1,6 +1,7 @@
 package com.must.secondhand.dto;
 
 import com.must.secondhand.model.entity.Notification;
+import com.must.secondhand.model.enums.ListingStatus;
 import com.must.secondhand.model.enums.NotificationType;
 
 import java.time.Instant;
@@ -14,11 +15,17 @@ public record NotificationView(
         Long listingId,
         Long requestId,
         Double score,
+        String requestLabel,
+        ListingStatus listingStatus,
         boolean read,
         Instant createdAt
 ) {
 
     public static NotificationView of(Notification notification) {
+        return of(notification, null);
+    }
+
+    public static NotificationView of(Notification notification, ListingStatus listingStatus) {
         return new NotificationView(
                 notification.getId(),
                 notification.getType(),
@@ -27,6 +34,8 @@ public record NotificationView(
                 notification.getListingId(),
                 notification.getRequestId(),
                 notification.getScore(),
+                notification.getRequestLabel(),
+                listingStatus,
                 notification.isRead(),
                 notification.getCreatedAt());
     }

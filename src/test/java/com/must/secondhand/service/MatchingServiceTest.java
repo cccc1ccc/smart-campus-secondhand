@@ -412,6 +412,29 @@ class MatchingServiceTest {
     }
 
     @Test
+    @DisplayName("A buyer closing a request notifies the seller and clears obsolete match notices")
+    void buyerClosingRequestNotifiesSellerAndClearsNotices() {
+        Listing listing = simpleListing(ItemCondition.GOOD);
+        listing.setId(10L);
+        BuyRequest request = simpleRequest(ItemCondition.GOOD);
+        request.setId(20L);
+        MatchRecord match = new MatchRecord();
+        match.setListing(listing);
+        match.setRequest(request);
+        match.setStatus(MatchStatus.OPEN);
+        match.setUpdatedAt(Instant.now().minusSeconds(60));
+        when(matchRecordRepository.findByRequestIdAndStatus(20L, MatchStatus.OPEN)).thenReturn(List.of(match));
+
+        matchingService.closeMatchesOfRequest(20L, true);
+
+        assertThat(match.getStatus()).isEqualTo(MatchStatus.CLOSED);
+        verify(matchRecordRepository).save(match);
+        verify(notificationService).notifyUser(eq(listing.getSeller().getId()),
+                eq(NotificationType.STATUS_CHANGED), eq("Buyer closed their request"), anyString(), eq(10L), eq(20L));
+        verify(notificationService).deleteMatchNotifications(20L);
+    }
+
+    @Test
     @DisplayName("Missing listings and requests are ignored without side effects")
     void missingEntitiesAreIgnored() {
         Listing listing = simpleListing(ItemCondition.GOOD);

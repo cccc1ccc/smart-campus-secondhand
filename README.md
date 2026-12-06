@@ -23,7 +23,7 @@ tested; a public URL has not been attached yet because hosting and SMTP credenti
 | Security | Escaped user content, explicit public API allowlist, disabled H2 console, CSP/HSTS, secure session cookie in online profiles |
 | Persistence | MySQL online; H2 file database for local development |
 | Payments | Intentionally out of scope; the project does not process money |
-| Quality | 69 tests passing; 160 mutants with 89.40% mutation score on the three core classes |
+| Quality | 72 tests passing; 160 mutants with 89.40% mutation score on the three core classes |
 | Deployment | Docker + MySQL + Caddy for VPS; a Railway configuration is also included |
 | Live URL | Not deployed yet |
 
@@ -41,9 +41,9 @@ tested; a public URL has not been attached yet because hosting and SMTP credenti
 
 | Check | Result |
 |---|---:|
-| JUnit 5 suite | 69 passed, 0 failed |
-| Whole-project line coverage | 42.28% |
-| Whole-project branch coverage | 42.22% |
+| JUnit 5 suite | 72 passed, 0 failed |
+| Whole-project line coverage | 41.94% |
+| Whole-project branch coverage | 40.52% |
 | Mutation testing | 160 mutants, 135 detected, 89.40% score, 0 invalid |
 | Packaging | `mvnw.cmd clean verify` succeeds |
 
@@ -247,7 +247,7 @@ switched to Chinese at runtime — see [11.10](#1110-interface-language-english-
 | REQ-5.1 Automatic matching | Done | `MatchingService` + `TextSimilarity` |
 | REQ-6.1 Favorites | Done | `FavoriteService`, 200 per user, price/status change notifications |
 | REQ-7.1 Transaction status | Done | `ListingService#changeStatus` + `listing_status_history` timeline |
-| REQ-8.1 Notifications | Done | `NotificationService`, live bell counter, mark one / mark all, match-score ranking, load-more history, 90-day purge job |
+| REQ-8.1 Notifications | Done | `NotificationService`, live bell counter, mark one / mark all, notifications grouped by want-to-buy request with match-score ranking, seller notice when a request closes, 90-day purge job |
 
 ### 11.2 How to run
 
@@ -367,10 +367,10 @@ every sub-score so the result stays explainable.
 
 ### 11.8 Tests
 
-`mvnw.cmd clean test` runs 69 JUnit 5 tests with JaCoCo coverage: text tokenisation and weighting,
+`mvnw.cmd clean test` runs 72 JUnit 5 tests with JaCoCo coverage: text tokenisation and weighting,
 matching gates and boundaries, registration/login lockout, MUST student e-mail verification, match
-creation/reopen/close, scheduled matching, API authorization, browser security headers, notification
-read counts and score ordering, and notification pagination. All pass.
+creation/reopen/close, seller notices when a request closes, scheduled matching, API authorization,
+browser security headers, notification read counts, request grouping and score ordering. All pass.
 
 Mutation testing uses PIT 1.30.2 on `TextSimilarity`, `MatchingService` and `AuthService`:
 

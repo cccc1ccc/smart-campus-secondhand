@@ -2,9 +2,12 @@ package com.must.secondhand.service;
 
 import com.must.secondhand.common.PageResult;
 import com.must.secondhand.dto.NotificationView;
+import com.must.secondhand.model.entity.BuyRequest;
 import com.must.secondhand.model.entity.Notification;
 import com.must.secondhand.model.entity.User;
+import com.must.secondhand.model.enums.ListingStatus;
 import com.must.secondhand.model.enums.NotificationType;
+import com.must.secondhand.repository.BuyRequestRepository;
 import com.must.secondhand.repository.NotificationRepository;
 import com.must.secondhand.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,13 +37,15 @@ class NotificationServiceTest {
     private NotificationRepository notificationRepository;
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private BuyRequestRepository buyRequestRepository;
 
     private NotificationService notificationService;
     private User user;
 
     @BeforeEach
     void setUp() {
-        notificationService = new NotificationService(notificationRepository, userRepository);
+        notificationService = new NotificationService(notificationRepository, userRepository, buyRequestRepository);
         user = new User("Alice", "12400001", "alice@student.must.edu.mo", "hash");
         user.setId(7L);
     }
@@ -92,37 +97,73 @@ class NotificationServiceTest {
     @Test
     @DisplayName("Mark all read reports zero unread")
     void markAllReadReportsZero() {
+        when(notificationRepository.countByUserIdAndReadFalse(7L)).thenReturn(0L);
+
         assertThat(notificationService.markAllRead(7L)).isZero();
         verify(notificationRepository).markAllRead(7L);
     }
 
     @Test
-    @DisplayName("The inbox uses priority order and keeps the match score")
-    void listUsesPriorityOrderAndKeepsScore() {
+    @DisplayName("The inbox is grouped by request and keeps the match score and listing status")
+    void listGroupsByRequestAndKeepsScore() {
         Notification high = notification(2L, false, 0.99, Instant.parse("2026-12-05T08:00:00Z"));
+        high.setRequestId(20L);
+        high.setRequestLabel("calculus book");
         Notification low = notification(1L, true, 0.72, Instant.parse("2026-12-05T09:00:00Z"));
-        when(notificationRepository.findForUserByPriority(7L, PageRequest.of(0, 50)))
-                .thenReturn(new PageImpl<>(List.of(high, low), PageRequest.of(0, 50), 2));
+        low.setRequestId(20L);
+        low.setRequestLabel("calculus book");
+        PageRequest pageable = PageRequest.of(0, 50);
+        when(notificationRepository.findByUserIdOrderByRequestAndScoreDesc(7L, pageable))
+                .thenReturn(new PageImpl<>(List.of(new Object[]{high, ListingStatus.AVAILABLE},
+                        new Object[]{low, ListingStatus.RESERVED}), pageable, 2));
 
         PageResult<NotificationView> result = notificationService.list(7L, 0, 99);
 
         assertThat(result.items()).extracting(NotificationView::score).containsExactly(0.99, 0.72);
+        assertThat(result.items()).extracting(NotificationView::requestLabel)
+                .containsExactly("calculus book", "calculus book");
+        assertThat(result.items()).extracting(NotificationView::listingStatus)
+                .containsExactly(ListingStatus.AVAILABLE, ListingStatus.RESERVED);
         assertThat(result.items()).extracting(NotificationView::read).containsExactly(false, true);
         assertThat(result.total()).isEqualTo(2);
-        verify(notificationRepository).findForUserByPriority(7L, PageRequest.of(0, 50));
+        verify(notificationRepository).findByUserIdOrderByRequestAndScoreDesc(7L, pageable);
     }
 
     @Test
-    @DisplayName("Match notifications persist their score; other events stay unscored")
+    @DisplayName("Match notifications persist their score and request label; other events stay unscored")
     void notifyUserStoresOptionalScore() {
         when(userRepository.findById(7L)).thenReturn(Optional.of(user));
+        BuyRequest request = new BuyRequest();
+        request.setKeywords("calculus book");
+        when(buyRequestRepository.findById(20L)).thenReturn(Optional.of(request));
 
         notificationService.notifyUser(7L, NotificationType.MATCH_FOUND, "Match", "Body", 10L, 20L, 0.93);
-        notificationService.notifyUser(7L, NotificationType.STATUS_CHANGED, "Changed", "Body", 10L, 20L);
+        notificationService.notifyUser(7L, NotificationType.STATUS_CHANGED, "Changed", "Body", 10L, null);
 
         ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);
         verify(notificationRepository, org.mockito.Mockito.times(2)).save(saved.capture());
         assertThat(saved.getAllValues()).extracting(Notification::getScore)
                 .containsExactly(0.93, null);
+        assertThat(saved.getAllValues()).extracting(Notification::getRequestLabel)
+                .containsExactly("calculus book", null);
+    }
+
+    @Test
+    @DisplayName("Closing a request removes its match notifications")
+    void deleteMatchNotificationsRemovesMatches() {
+        when(notificationRepository.deleteByRequestIdAndType(20L, NotificationType.MATCH_FOUND)).thenReturn(3);
+
+        int removed = notificationService.deleteMatchNotifications(20L);
+
+        assertThat(removed).isEqualTo(3);
+        verify(notificationRepository).deleteByRequestIdAndType(20L, NotificationType.MATCH_FOUND);
+    }
+
+    @Test
+    @DisplayName("A seller close notice is detected by request id and title")
+    void hasNoticeDelegatesToRepository() {
+        when(notificationRepository.existsByRequestIdAndTitle(20L, "Buyer closed their request")).thenReturn(true);
+
+        assertThat(notificationService.hasNotice(20L, "Buyer closed their request")).isTrue();
     }
 }

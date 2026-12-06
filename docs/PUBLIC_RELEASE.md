@@ -32,7 +32,7 @@ payments.
 
 ## Verified locally
 
-- 69 tests, 0 failures
+- 72 tests, 0 failures
 - Parent project packaging succeeds
 - Public reads work anonymously; personal reads require a session
 - Non-MUST verification request returns 400
