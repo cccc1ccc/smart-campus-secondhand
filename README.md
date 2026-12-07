@@ -12,8 +12,8 @@ automatic buyer-seller matches.
 
 ## Current status
 
-Campus Loop is an **online friends beta** for MUST students. The application is code-complete and
-tested; a public URL has not been attached yet because hosting and SMTP credentials are still needed.
+Campus Loop is a **live online beta** for MUST students, deployed on Railway with a managed MySQL
+database and Brevo SMTP. The application is code-complete and tested.
 
 | Area | Current state |
 |---|---|
@@ -24,8 +24,8 @@ tested; a public URL has not been attached yet because hosting and SMTP credenti
 | Persistence | MySQL online; H2 file database for local development |
 | Payments | Intentionally out of scope; the project does not process money |
 | Quality | 72 tests passing; 160 mutants with 89.40% mutation score on the three core classes |
-| Deployment | Docker + MySQL + Caddy for VPS; a Railway configuration is also included |
-| Live URL | Not deployed yet |
+| Deployment | Railway (Dockerfile build + managed MySQL + Brevo SMTP); VPS Docker + Caddy config kept as an alternative |
+| Live URL | **https://smart-campus-secondhand-production.up.railway.app** |
 
 ### Implemented behaviour
 

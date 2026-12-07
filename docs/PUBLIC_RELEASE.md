@@ -1,6 +1,12 @@
 # Friends Beta Release Notes — v1.0.0
 
-Status: release candidate ready; VPS, domain and SMTP credentials not yet attached.
+Status: **deployed and live** on Railway with managed MySQL and Brevo SMTP.
+
+Live URL: https://smart-campus-secondhand-production.up.railway.app
+
+The self-hosted VPS route (Docker + Caddy) remains available as an alternative; see
+[../deploy/README.md](../deploy/README.md). The managed Railway route is documented in
+[../deploy/RAILWAY.md](../deploy/RAILWAY.md).
 
 This release is an online marketplace for a small group of MUST students. Registration requires a
 working `@student.must.edu.mo` mailbox. It is not a public anonymous marketplace and does not handle

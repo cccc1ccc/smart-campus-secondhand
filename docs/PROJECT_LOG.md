@@ -39,6 +39,7 @@ this file instead of from memory.
 | 2026-12-05 | **Notification fixes for the online beta** (`19deb35`): mark-read now returns the fresh unread count so the bell no longer shows a stale number; `/api/**` served with `Cache-Control: no-store`; notifications carry the match `score` and are ranked by score desc then time desc; a new want-to-buy request no longer evicts older notifications; "load earlier notifications" pagination added. All 69 tests still pass. |
 | 2026-12-06 | **GitHub Actions workflows dropped**: cloud CI / mutation / publish-image workflows are not used; quality checks run locally (`mvnw clean verify`, PIT). Decision D17, backlog A13 cancelled. Tests 69, all pass. |
 | 2026-12-06 | **Notification views merged (grouped inbox + kept fixes)**: combined the two parallel notification implementations. The inbox is now **grouped by want-to-buy request** (status updates first, then each request ordered by best match score, then ungrouped items) with a `requestLabel` group title and a listing-status badge; closing a request notifies the matched sellers and clears obsolete match notifications; a one-time startup backfill fills score/label on legacy rows. The bell-count fix (mark-read returns the fresh unread count), `no-store` on `/api/**`, and both notification test files are preserved. The `score` column name is kept (not renamed to `match_score`) to avoid a schema rewrite. Tests 69 → **72**; line coverage 41.94%, branch 40.52%. Verified live: grouped payload, unread 6→5→0, and a closed request turning a seller's MATCH_FOUND into a STATUS_CHANGED notice. |
+| 2026-12-07 | **Beta deployed to Railway (live)**: hosted on Railway from this repository's `Dockerfile`, with a private managed MySQL service and Brevo SMTP for verification codes. Environment: `SPRING_PROFILES_ACTIVE=prod`, `DB_URL` built from `${{MySQL.*}}` references, `MAIL_*` from Brevo. The `Dockerfile` health check now reads Railway's dynamic `$PORT` (it previously hard-coded 8080, which would restart-loop). Public URL: **https://smart-campus-secondhand-production.up.railway.app** (HTTPS provided by Railway). Remote checks on the live site: home 200, `/api/meta` 200, `/api/search` 200 (empty because `prod` disables seeding), anonymous private API 401, `/h2-console` 404, non-MUST verification request 400, and CSP/HSTS/nosniff/X-Frame-DENY/no-store headers present. Decision D18, backlog A12 closed. |
 
 ## 2. Key Decisions
 
@@ -61,6 +62,7 @@ this file instead of from memory.
 | D15 | The public demo is **security-hardened by default** (allowlisted public APIs, escaped content, disabled H2 console, security headers, no-store on `/api/**`). | The beta is reachable by strangers, so private endpoints and stored user content must not be exposed; headers and caching rules are cheap, standard defences. |
 | D16 | In-system notifications **store the match score and sort by score then recency**; new matches append instead of evicting earlier ones. | A user should see the strongest matches first and keep the full history; fixing the stale unread count removes a visible beta bug. |
 | D17 | Tests and mutation runs are **local only**; GitHub Actions workflows (CI, mutation, publish-image) are not used. | The team runs `mvnw clean verify` and PIT on the local machine, so cloud CI adds no value for this project and its workflow-scope permission requirement is unnecessary overhead. |
+| D18 | The beta is hosted on **Railway** (managed PaaS) rather than a self-managed VPS, with a private managed MySQL and Brevo SMTP. | The team has no spare server or domain; Railway supplies a free HTTPS `*.up.railway.app` domain, builds the existing Dockerfile, and keeps MySQL private. Zero server administration. The VPS Docker + Caddy route stays in `deploy/` as a documented alternative. |
 
 ## 3. Member Ownership (fixed)
 
@@ -99,7 +101,7 @@ Pair A = Wu Yutong & Wang Yike; Pair B = Chen Moxiong & Gao Shengzhe.
 | A9 | v1.0: photo upload instead of a photo URL | not assigned | backlog |
 | A10 | e-mail via the host SMTP service — implemented for **registration verification codes** (`SmtpVerificationSender`, Brevo) in the online beta; still optional for in-system notifications | Wu Yutong | **done for verification codes 2026-12-03** |
 | A11 | bilingual notification bodies (store a message key + parameters instead of a fixed English sentence) | not assigned | backlog |
-| A12 | Attach a public URL / host the beta (needs hosting + SMTP credentials) | Wu Yutong | pending |
+| A12 | Attach a public URL / host the beta (needs hosting + SMTP credentials) | Wu Yutong | **done 2026-12-07** — live at https://smart-campus-secondhand-production.up.railway.app |
 | A13 | ~~GitHub Actions workflows (CI, mutation, publish-image)~~ — **dropped**; tests and mutation runs happen on the local machine only | Wu Yutong | **cancelled 2026-12-06** |
 | A14 | Course criterion ">=50 stars" — repository currently has 0 stars; not claimed | whole team | open |
 
