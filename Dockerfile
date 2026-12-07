@@ -13,5 +13,5 @@ COPY --from=build --chown=app:app /workspace/target/smart-campus-secondhand-1.0.
 USER app
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
-  CMD wget -q -O /dev/null http://127.0.0.1:8080/api/meta || exit 1
+  CMD wget -q -O /dev/null "http://127.0.0.1:${PORT:-8080}/api/meta" || exit 1
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
