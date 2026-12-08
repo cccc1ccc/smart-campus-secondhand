@@ -42,7 +42,7 @@ payments.
 
 ## Verified locally
 
-- 77 tests, 0 failures
+- 78 tests, 0 failures
 - Parent project packaging succeeds
 - Public reads work anonymously; personal reads require a session
 - Non-MUST verification request returns 400
@@ -52,6 +52,9 @@ payments.
 - CSP and related headers are present
 - Both Compose files parse successfully
 - Brevo API accepts the sender and returns 201 with a `messageId`
+- Registering with `studentNo=9999000001` and a wrong e-mail stored `9999000001@student.must.edu.mo`
+- Publishing with a vague description returned `matchCount: 0` (hint shown), a clear one returned `1`,
+  and a category without buyer requests returned `null` (no hint)
 
 ## Verified on the live deployment
 

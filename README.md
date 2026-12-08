@@ -26,7 +26,7 @@ end to end.
 | Security | Escaped user content, explicit public API allowlist, disabled H2 console, CSP/HSTS, secure session cookie in online profiles |
 | Persistence | MySQL online; H2 file database for local development |
 | Payments | Intentionally out of scope; the project does not process money |
-| Quality | 77 tests passing; 160 mutants with 89.40% mutation score on the three core classes |
+| Quality | 78 tests passing; 160 mutants with 89.40% mutation score on the three core classes |
 | Deployment | Railway (Dockerfile build + managed MySQL + Brevo HTTPS API mail); VPS Docker + Caddy config kept as an alternative |
 | Live URL | **https://smart-campus-secondhand-production.up.railway.app** |
 
@@ -44,7 +44,7 @@ end to end.
 
 | Check | Result |
 |---|---:|
-| JUnit 5 suite | 77 passed, 0 failed |
+| JUnit 5 suite | 78 passed, 0 failed |
 | Whole-project line coverage | 41.94% |
 | Whole-project branch coverage | 40.52% |
 | Mutation testing | 160 mutants, 135 detected, 89.40% score, 0 invalid |
