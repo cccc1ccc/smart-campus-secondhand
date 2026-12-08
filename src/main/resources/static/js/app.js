@@ -1203,13 +1203,12 @@ function registerView() {
                     </div>
                     <div class="field">
                         <label for="reg-no">${t('reg.studentNo')}</label>
-                        <input id="reg-no" inputmode="numeric" pattern="[0-9]{6,20}" required>
-                    </div>
-                    <div class="field">
-                        <label for="reg-email">${t('reg.email')}</label>
-                        <input id="reg-email" type="email" maxlength="120" autocomplete="email"
-                               placeholder="studentNo@student.must.edu.mo" required>
-                        <p style="margin:4px 0 0;font-size:12.5px;color:var(--text-soft)">${t('reg.emailHint')}</p>
+                        <input id="reg-no" inputmode="numeric" pattern="[0-9]{6,20}" maxlength="20"
+                               autocomplete="username" required>
+                        <p style="margin:4px 0 0;font-size:12.5px;color:var(--text-soft)">
+                            ${t('reg.emailAuto')}
+                            <strong id="reg-email-preview">@student.must.edu.mo</strong>
+                        </p>
                     </div>
                     <div class="field">
                         <label for="reg-code">${t('reg.code')}</label>
@@ -1236,13 +1235,28 @@ function registerView() {
             </div>
         </div>`;
 
+    const noInput = document.getElementById('reg-no');
+    const noPreview = document.getElementById('reg-email-preview');
+    const STUDENT_SUFFIX = '@student.must.edu.mo';
+    // The campus address is derived from the student number, so nobody types a domain by hand.
+    const campusEmail = () => noInput.value.trim() + STUDENT_SUFFIX;
+    const studentNoValid = () => /^[0-9]{6,20}$/.test(noInput.value.trim());
+    const syncPreview = () => {
+        noPreview.textContent = campusEmail();
+    };
+    noInput.addEventListener('input', () => {
+        noInput.value = noInput.value.replace(/[^0-9]/g, '');
+        syncPreview();
+    });
+    syncPreview();
+
     const sendCode = document.getElementById('send-code');
     sendCode.addEventListener('click', async () => {
-        const email = document.getElementById('reg-email').value.trim();
-        if (!email.toLowerCase().endsWith('@student.must.edu.mo')) {
-            toast(t('reg.mustEmail'), true);
+        if (!studentNoValid()) {
+            toast(t('reg.studentNoInvalid'), true);
             return;
         }
+        const email = campusEmail();
         sendCode.disabled = true;
         try {
             await api('/auth/verification-code', { method: 'POST', body: { email } });
@@ -1264,7 +1278,7 @@ function registerView() {
                 body: {
                     name: document.getElementById('reg-name').value.trim(),
                     studentNo: document.getElementById('reg-no').value.trim(),
-                    email: document.getElementById('reg-email').value.trim(),
+                    email: campusEmail(),
                     verificationCode: document.getElementById('reg-code').value.trim(),
                     password: document.getElementById('reg-password').value,
                     confirmPassword: document.getElementById('reg-confirm').value

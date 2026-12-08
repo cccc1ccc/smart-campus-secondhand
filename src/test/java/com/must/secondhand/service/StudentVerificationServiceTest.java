@@ -60,6 +60,20 @@ class StudentVerificationServiceTest {
     }
 
     @Test
+    @DisplayName("A student number is completed into the campus address")
+    void studentNumberBecomesCampusEmail() {
+        assertThat(service.campusEmailOf(" 1240016186 "))
+                .isEqualTo("1240016186@student.must.edu.mo");
+        assertThatThrownBy(() -> service.campusEmailOf("abc"))
+                .isInstanceOfSatisfying(BizException.class,
+                        ex -> assertThat(ex.getMessage()).contains("6-20 digits"));
+        assertThatThrownBy(() -> service.campusEmailOf("12345"))
+                .isInstanceOf(BizException.class);
+        assertThatThrownBy(() -> service.campusEmailOf(null))
+                .isInstanceOf(BizException.class);
+    }
+
+    @Test
     @DisplayName("A six-digit code is sent and stored only as a hash")
     void codeIsSentAndHashed() {
         when(repository.findTopByEmailIgnoreCaseOrderByCreatedAtDesc(anyString()))

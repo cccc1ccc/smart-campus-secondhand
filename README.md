@@ -20,7 +20,7 @@ end to end.
 
 | Area | Current state |
 |---|---|
-| Access | Registration requires a verified `@student.must.edu.mo` mailbox |
+| Access | Registration requires a verified `@student.must.edu.mo` mailbox; students type only their student number and the campus address is derived from it |
 | Registration | Six-digit e-mail code; 10-minute expiry, single use, 5 attempts, 60-second resend cooldown |
 | Core flows | Browse/search, publish, edit/delete, favorites, want-to-buy requests, automatic matching, notifications, profile |
 | Security | Escaped user content, explicit public API allowlist, disabled H2 console, CSP/HSTS, secure session cookie in online profiles |

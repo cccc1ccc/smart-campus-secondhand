@@ -37,7 +37,7 @@ public class AuthService {
         if (!form.password().equals(form.confirmPassword())) {
             throw new BizException("The two passwords do not match");
         }
-        String email = verificationService.normalizeStudentEmail(form.email());
+        String email = verificationService.campusEmailOf(form.studentNo());
         if (userRepository.existsByStudentNo(form.studentNo().trim())) {
             throw new BizException("This student number is already registered");
         }
