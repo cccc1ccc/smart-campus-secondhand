@@ -15,30 +15,63 @@ and a small monthly usage budget (Hobby plan).
 
 ## 2. App service variables
 
-Set these on the application service. Replace SMTP values with your provider's values.
+Set these on the application service.
 
 ```text
 SPRING_PROFILES_ACTIVE=prod
 DB_URL=jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
 DB_USER=${{MySQL.MYSQLUSER}}
 DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}
-MAIL_HOST=smtp.example.com
-MAIL_PORT=587
-MAIL_USERNAME=your-smtp-username
-MAIL_PASSWORD=your-smtp-password
+MAIL_TRANSPORT=api
+BREVO_API_KEY=xkeysib-your-api-key
 MAIL_FROM=Campus Loop <verified-sender@example.com>
+MAIL_HOST=smtp-relay.brevo.com
+MAIL_USERNAME=your-smtp-login
+MAIL_PASSWORD=your-smtp-key
 ```
 
 If Railway's variable names for the MySQL template differ, open the MySQL service's **Variables**
 tab and reference the visible `MYSQLHOST`, `MYSQLPORT`, `MYSQLUSER`, `MYSQLPASSWORD` and
 `MYSQLDATABASE` values. Do not expose the database publicly.
 
-For SMTP, Brevo's free tier (300 messages/day at the time of writing) is enough for a friends beta:
-use host `smtp-relay.brevo.com`, port `587`, a verified sender, and an SMTP key. Complete SPF/DKIM if
-you later add a custom domain. Do not reuse an account password as `MAIL_PASSWORD`.
+### Why mail goes over HTTPS, not SMTP
 
-The `prod` profile disables seed data, forces secure session cookies, groups in the MySQL and SMTP
-profiles and refuses to start when SMTP configuration is missing.
+**Railway drops outbound SMTP.** Ports 25, 465, 587 and even 2525 all fail at the TCP connect step:
+the application sees `MailConnectException: Couldn't connect to host, port: smtp-relay.brevo.com, 587;
+timeout 5000` and returns HTTP 503 to the register page. The connection is silently dropped rather
+than refused, so it always looks like a timeout and never like an authentication error.
+
+The application therefore ships two transports behind `VerificationSender`:
+
+| `MAIL_TRANSPORT` | Implementation | Port | Where it works |
+|---|---|---|---|
+| `smtp` (default) | `SmtpVerificationSender` (JavaMail) | 587 / 2525 | VPS, Docker, local `demo` profile |
+| `api` | `BrevoApiVerificationSender` (`POST /v3/smtp/email`) | 443 | Railway and any host that blocks SMTP |
+
+`api` does **not** remove the `MAIL_*` variables: `MAIL_FROM` is still the sender address, and
+`MAIL_HOST` / `MAIL_USERNAME` / `MAIL_PASSWORD` are referenced without defaults in
+`application-mail.yml`, so deleting them stops the application from starting.
+
+Create the API key in Brevo under **Settings → SMTP & API → API Keys**. Grant
+`Transactional email → Write` only; a key without that permission returns 401, and a key that is
+pasted with a missing tail also returns 401. API keys start with `xkeysib-`, SMTP keys with
+`xsmtpsib-`; they are not interchangeable.
+
+`app.mail.brevo.api-key` is read from `BREVO_API_KEY`; when `MAIL_TRANSPORT=api` and the key is
+missing, the application refuses to start rather than silently accepting registrations it cannot
+deliver.
+
+### Sender requirements
+
+Brevo's free tier (300 messages/day at the time of writing) is enough for a friends beta. Verify the
+sender address under **Senders, Domains & Dedicated IPs**; `MAIL_FROM` must use that exact address,
+otherwise the API returns `400 Sender not valid`. A free-mail sender (`@gmail.com`) cannot have
+domain-level DKIM or DMARC, so Brevo flags it as `Freemail domain is not recommended`: codes are
+delivered but may land in the recipient's spam folder. Add SPF/DKIM/DMARC for a real domain only if
+the beta grows.
+
+The `prod` profile disables seed data, forces secure session cookies, and groups in the MySQL and
+mail profiles.
 
 ## 3. Deploy and test
 

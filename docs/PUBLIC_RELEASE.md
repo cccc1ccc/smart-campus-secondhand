@@ -1,6 +1,6 @@
 # Friends Beta Release Notes — v1.0.0
 
-Status: **deployed and live** on Railway with managed MySQL and Brevo SMTP.
+Status: **deployed and live** on Railway with managed MySQL and the Brevo HTTPS API for mail.
 
 Live URL: https://smart-campus-secondhand-production.up.railway.app
 
@@ -19,8 +19,10 @@ payments.
 - Codes expire after 10 minutes, allow five attempts and are consumed after one successful use.
 - A second request within 60 seconds returns 429; each address is limited to five requests per day.
 - Requesting a new code invalidates the previous unconsumed code.
-- Local development prints codes to the console; online profiles require SMTP and fail at startup
-  when mail configuration is missing.
+- Local development prints codes to the console; online profiles require mail configuration and fail
+  at startup when it is missing.
+- Online delivery uses the Brevo HTTPS API (`MAIL_TRANSPORT=api`), because Railway drops outbound
+  SMTP on every port. A normal host can keep the default SMTP transport.
 
 ## Security changes
 
@@ -38,7 +40,7 @@ payments.
 
 ## Verified locally
 
-- 72 tests, 0 failures
+- 77 tests, 0 failures
 - Parent project packaging succeeds
 - Public reads work anonymously; personal reads require a session
 - Non-MUST verification request returns 400
@@ -47,10 +49,17 @@ payments.
 - A second code request during cooldown returned 429
 - CSP and related headers are present
 - Both Compose files parse successfully
+- Brevo API accepts the sender and returns 201 with a `messageId`
+
+## Verified on the live deployment
+
+- A real `@student.must.edu.mo` mailbox received the code and completed registration
+- Home 200, `/api/meta` 200, `/api/search` 200, anonymous private API 401
+- `/h2-console` 404, non-MUST e-mail 400
+- CSP/HSTS/nosniff/X-Frame-DENY and `Cache-Control: no-store` present
 
 Not verified locally:
 
-- Real SMTP delivery to a MUST mailbox: requires provider credentials
 - Docker image build and container startup: Docker is not installed on this machine
 - Caddy certificate issuance: requires a real domain and public server
 - MySQL container initialization: requires Docker
