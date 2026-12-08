@@ -9,7 +9,9 @@ import com.must.secondhand.model.entity.Listing;
 import com.must.secondhand.model.entity.ListingStatusHistory;
 import com.must.secondhand.model.entity.User;
 import com.must.secondhand.model.enums.ListingStatus;
+import com.must.secondhand.model.enums.MatchStatus;
 import com.must.secondhand.model.enums.NotificationType;
+import com.must.secondhand.model.enums.RequestStatus;
 import com.must.secondhand.repository.BuyRequestRepository;
 import com.must.secondhand.repository.FavoriteRepository;
 import com.must.secondhand.repository.ListingRepository;
@@ -90,7 +92,21 @@ public class ListingService {
 
         statusHistoryRepository.save(new ListingStatusHistory(listing, null, ListingStatus.AVAILABLE, userId));
         triggerMatching(listing);
-        return ListingView.of(listing, 0L);
+        return ListingView.of(listing, 0L, matchCountAfterPublish(listing));
+    }
+
+    /**
+     * Open matches produced by a freshly published listing, or {@code null} when the category has
+     * no active buyer request at all. A missing hint is deliberate in that case: an empty category
+     * says nothing about the description, so blaming the text would be misleading.
+     */
+    private Integer matchCountAfterPublish(Listing listing) {
+        boolean hasDemand = !buyRequestRepository
+                .findByStatusAndCategory(RequestStatus.ACTIVE, listing.getCategory()).isEmpty();
+        if (!hasDemand) {
+            return null;
+        }
+        return matchRecordRepository.findByListingIdAndStatus(listing.getId(), MatchStatus.OPEN).size();
     }
 
     @Transactional

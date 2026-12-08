@@ -10,6 +10,9 @@ import java.time.Instant;
 /**
  * Read model of a listing. Only the seller's display name is exposed,
  * personal data stays private (SEC-1.2).
+ *
+ * <p>{@code matchCount} is filled only right after publishing: it lets the client warn the seller
+ * when no active buyer request matched the new listing. Everywhere else it stays {@code null}.</p>
  */
 public record ListingView(
         Long id,
@@ -27,7 +30,8 @@ public record ListingView(
         Instant createdAt,
         Instant updatedAt,
         Instant soldAt,
-        long favoriteCount
+        long favoriteCount,
+        Integer matchCount
 ) {
 
     public static ListingView of(Listing listing) {
@@ -35,6 +39,10 @@ public record ListingView(
     }
 
     public static ListingView of(Listing listing, long favoriteCount) {
+        return of(listing, favoriteCount, null);
+    }
+
+    public static ListingView of(Listing listing, long favoriteCount, Integer matchCount) {
         ItemCondition condition = listing.getCondition();
         return new ListingView(
                 listing.getId(),
@@ -52,6 +60,7 @@ public record ListingView(
                 listing.getCreatedAt(),
                 listing.getUpdatedAt(),
                 listing.getSoldAt(),
-                favoriteCount);
+                favoriteCount,
+                matchCount);
     }
 }
