@@ -638,7 +638,12 @@ async function publishView(editId) {
             const result = existing
                 ? await api('/listings/' + existing.id, { method: 'PUT', body })
                 : await api('/listings', { method: 'POST', body });
-            toast(t(existing ? 'toast.updated' : 'toast.published'));
+            if (!existing && result.data.matchCount === 0) {
+                // No buyer request matched the new listing: ask the seller for a clearer description.
+                toast(t('publish.thinHint'));
+            } else {
+                toast(t(existing ? 'toast.updated' : 'toast.published'));
+            }
             refreshUnread();
             go('#/listing/' + result.data.id);
         } catch (error) {
