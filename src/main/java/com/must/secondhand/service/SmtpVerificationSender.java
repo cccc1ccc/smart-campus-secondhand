@@ -1,6 +1,7 @@
 package com.must.secondhand.service;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.MailException;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Component;
 /** SMTP delivery used by public profiles. Required configuration fails fast at startup. */
 @Component
 @Profile({"demo", "prod"})
+@ConditionalOnProperty(name = "app.mail.transport", havingValue = "smtp", matchIfMissing = true)
 public class SmtpVerificationSender implements VerificationSender {
 
     private final JavaMailSender mailSender;
