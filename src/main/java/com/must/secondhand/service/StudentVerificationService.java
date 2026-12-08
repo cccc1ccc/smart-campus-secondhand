@@ -52,6 +52,19 @@ public class StudentVerificationService {
         this.maxAttempts = maxAttempts;
     }
 
+    /**
+     * Builds the campus address from a student number: {@code 1240016186} becomes
+     * {@code 1240016186@student.must.edu.mo}. Registration takes the number as the single source
+     * of truth, so a tampered form cannot hand a student someone else's mailbox.
+     */
+    public String campusEmailOf(String studentNo) {
+        String digits = studentNo == null ? "" : studentNo.trim();
+        if (!digits.matches("[0-9]{6,20}")) {
+            throw new BizException("Student number must be 6-20 digits");
+        }
+        return digits + MUST_STUDENT_DOMAIN;
+    }
+
     public String normalizeStudentEmail(String rawEmail) {
         String email = rawEmail == null ? "" : rawEmail.trim().toLowerCase(Locale.ROOT);
         int at = email.lastIndexOf('@');

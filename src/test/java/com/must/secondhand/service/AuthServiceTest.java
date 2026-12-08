@@ -46,6 +46,9 @@ class AuthServiceTest {
         authService = new AuthService(userRepository, passwordEncoder, verificationService);
         lenient().when(verificationService.normalizeStudentEmail(anyString()))
                 .thenAnswer(invocation -> invocation.getArgument(0).toString().trim().toLowerCase());
+        lenient().when(verificationService.campusEmailOf(anyString()))
+                .thenAnswer(invocation -> invocation.getArgument(0).toString().trim()
+                        + StudentVerificationService.MUST_STUDENT_DOMAIN);
     }
 
     private RegisterForm registerForm() {
@@ -91,10 +94,10 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("Registration normalizes the email and rejects a duplicate")
+    @DisplayName("Registration derives the campus e-mail from the student number and rejects a duplicate")
     void registerRejectsDuplicateEmail() {
         RegisterForm form = registerForm();
-        when(userRepository.existsByEmailIgnoreCase("alice@student.must.edu.mo")).thenReturn(true);
+        when(userRepository.existsByEmailIgnoreCase("12400001@student.must.edu.mo")).thenReturn(true);
 
         assertThatThrownBy(() -> authService.register(form))
                 .isInstanceOfSatisfying(BizException.class, ex -> {
@@ -102,7 +105,7 @@ class AuthServiceTest {
                     assertThat(ex.getMessage()).isEqualTo("This e-mail address is already registered");
                 });
         verify(userRepository).existsByStudentNo("12400001");
-        verify(userRepository).existsByEmailIgnoreCase("alice@student.must.edu.mo");
+        verify(userRepository).existsByEmailIgnoreCase("12400001@student.must.edu.mo");
         verify(userRepository, never()).save(any());
         verifyNoInteractions(passwordEncoder);
     }
@@ -124,12 +127,12 @@ class AuthServiceTest {
         assertThat(result).isSameAs(saved);
         assertThat(saved.getName()).isEqualTo("Alice");
         assertThat(saved.getStudentNo()).isEqualTo("12400001");
-        assertThat(saved.getEmail()).isEqualTo("alice@student.must.edu.mo");
+        assertThat(saved.getEmail()).isEqualTo("12400001@student.must.edu.mo");
         assertThat(saved.getPasswordHash()).isEqualTo("encoded-hash");
         assertThat(saved.getCreatedAt()).isAfterOrEqualTo(before).isBeforeOrEqualTo(after);
         verify(userRepository).existsByStudentNo("12400001");
-        verify(userRepository).existsByEmailIgnoreCase("alice@student.must.edu.mo");
-        verify(verificationService).verifyAndConsume("alice@student.must.edu.mo", "123456");
+        verify(userRepository).existsByEmailIgnoreCase("12400001@student.must.edu.mo");
+        verify(verificationService).verifyAndConsume("12400001@student.must.edu.mo", "123456");
         verify(passwordEncoder).encode("Secret123");
     }
 

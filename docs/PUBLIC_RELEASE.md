@@ -14,7 +14,9 @@ payments.
 
 ## MUST student verification
 
-- Registration e-mail must end exactly with `@student.must.edu.mo`.
+- The registration form asks for a student number only; the campus address is built from it
+  (`1240016186` becomes `1240016186@student.must.edu.mo`) and shown live under the field.
+- That address must end exactly with `@student.must.edu.mo`.
 - A six-digit code is sent to that address and stored only as a BCrypt hash.
 - Codes expire after 10 minutes, allow five attempts and are consumed after one successful use.
 - A second request within 60 seconds returns 429; each address is limited to five requests per day.
