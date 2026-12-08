@@ -13,7 +13,10 @@ automatic buyer-seller matches.
 ## Current status
 
 Campus Loop is a **live online beta** for MUST students, deployed on Railway with a managed MySQL
-database and Brevo SMTP. The application is code-complete and tested.
+database. Verification codes are delivered through the **Brevo HTTPS API**: Railway drops all
+outbound SMTP ports (25, 465, 587 and 2525 all fail with a connect timeout), so the app talks to
+Brevo over port 443 instead. A real `@student.must.edu.mo` mailbox has completed registration
+end to end.
 
 | Area | Current state |
 |---|---|
@@ -23,8 +26,8 @@ database and Brevo SMTP. The application is code-complete and tested.
 | Security | Escaped user content, explicit public API allowlist, disabled H2 console, CSP/HSTS, secure session cookie in online profiles |
 | Persistence | MySQL online; H2 file database for local development |
 | Payments | Intentionally out of scope; the project does not process money |
-| Quality | 72 tests passing; 160 mutants with 89.40% mutation score on the three core classes |
-| Deployment | Railway (Dockerfile build + managed MySQL + Brevo SMTP); VPS Docker + Caddy config kept as an alternative |
+| Quality | 77 tests passing; 160 mutants with 89.40% mutation score on the three core classes |
+| Deployment | Railway (Dockerfile build + managed MySQL + Brevo HTTPS API mail); VPS Docker + Caddy config kept as an alternative |
 | Live URL | **https://smart-campus-secondhand-production.up.railway.app** |
 
 ### Implemented behaviour
@@ -41,7 +44,7 @@ database and Brevo SMTP. The application is code-complete and tested.
 
 | Check | Result |
 |---|---:|
-| JUnit 5 suite | 72 passed, 0 failed |
+| JUnit 5 suite | 77 passed, 0 failed |
 | Whole-project line coverage | 41.94% |
 | Whole-project branch coverage | 40.52% |
 | Mutation testing | 160 mutants, 135 detected, 89.40% score, 0 invalid |
@@ -58,6 +61,11 @@ The first online release is packaged for Docker with MySQL and automatic HTTPS. 
 restricted to verified **`@student.must.edu.mo`** addresses: the server sends a six-digit, single-use
 code that expires in ten minutes. See [deploy/README.md](deploy/README.md) for the VPS, DNS, SMTP and
 TLS checklist, or [deploy/RAILWAY.md](deploy/RAILWAY.md) for the lower-maintenance managed route.
+
+Two delivery transports are implemented behind the `VerificationSender` interface. `MAIL_TRANSPORT=smtp`
+(the default) sends over JavaMail and suits a normal VPS; `MAIL_TRANSPORT=api` posts to the Brevo
+`/v3/smtp/email` endpoint over HTTPS and is required on Railway. See
+[deploy/RAILWAY.md](deploy/RAILWAY.md) for the exact variables.
 
 ```bash
 cp .env.example .env

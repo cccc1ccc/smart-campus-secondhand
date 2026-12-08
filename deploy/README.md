@@ -42,6 +42,11 @@ MAIL_PASSWORD=your-brevo-smtp-key
 MAIL_FROM=Campus Loop <your-verified-sender@example.com>
 ```
 
+`MAIL_TRANSPORT` defaults to `smtp`, which is what this VPS path uses. If the host blocks outbound
+SMTP the way Railway does, set `MAIL_TRANSPORT=api`, add `BREVO_API_KEY`, keep `MAIL_FROM` pointing
+at the verified sender, and the app posts to Brevo over port 443 instead. See
+[RAILWAY.md](RAILWAY.md) for the details.
+
 ## First deploy
 
 From the repository root:
