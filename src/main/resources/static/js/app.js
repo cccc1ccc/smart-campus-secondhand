@@ -1,6 +1,7 @@
 /* Campus Loop - single page frontend for the Smart Campus Second-hand Trading Platform.
    Plain JavaScript, no build step: every page calls the REST API with the session cookie.
-   All visible text goes through t() from i18n.js, so EN / 中文 can be switched at any time. */
+   All visible text goes through t() from i18n.js, so EN / 中文 can be switched at any time.
+   CSP-safe: no inline scripts or inline event attributes. */
 
 const state = {
     user: null,
@@ -9,10 +10,53 @@ const state = {
     search: { keyword: '', category: '', min: '', max: '', conditions: [], sort: 'newest', page: 0 }
 };
 
-const CATEGORY_ICON = {
-    BOOKS: '📚', ELECTRONICS: '💻', FURNITURE: '🪑', DAILY_SUPPLIES: '🧺',
-    CLOTHING: '👕', SPORTS: '🏸', OTHER: '📦'
+/* --------------------------------------------------------------- SVG icons */
+
+const svg = (paths, size = 18) =>
+    `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+
+const ICONS = {
+    search: (s = 16) => svg('<circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>', s),
+    heart: (s = 15) => svg('<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>', s),
+    heartSolid: (s = 15) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`,
+    lock: (s = 26) => svg('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>', s),
+    compass: (s = 26) => svg('<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>', s),
+    alert: (s = 26) => svg('<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>', s),
+    bell: (s = 26) => svg('<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>', s),
+    box: (s = 26) => svg('<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>', s),
+    handshake: (s = 26) => svg('<path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>', s),
+    note: (s = 26) => svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>', s),
+    check: (s = 13) => svg('<polyline points="20 6 9 17 4 12"/>', s),
+    copy: (s = 15) => svg('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', s),
+    eye: (s = 16) => svg('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>', s),
+    eyeOff: (s = 16) => svg('<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>', s),
+    loop: (s = 20) => svg('<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>', s),
+    user: (s = 15) => svg('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', s),
+    logout: (s = 15) => svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>', s),
+    toastOk: (s = 16) => svg('<circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/>', s),
+    toastErr: (s = 16) => svg('<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>', s)
 };
+
+function categorySvg(category, size = 32) {
+    switch (category) {
+        case 'BOOKS':
+            return svg('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>', size);
+        case 'ELECTRONICS':
+            return svg('<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>', size);
+        case 'FURNITURE':
+            return svg('<path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"/><path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H7v-2a2 2 0 0 0-4 0z"/><path d="M5 18v2M19 18v2"/>', size);
+        case 'DAILY_SUPPLIES':
+            return svg('<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>', size);
+        case 'CLOTHING':
+            return svg('<path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>', size);
+        case 'SPORTS':
+            return svg('<circle cx="12" cy="12" r="10"/><path d="M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>', size);
+        case '':
+            return svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', size);
+        default:
+            return ICONS.box(size);
+    }
+}
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -31,6 +75,14 @@ const statusLabel = (status) => t('state.' + status);
 const categoryLabel = (value) => t('cat.' + value);
 const conditionLabel = (value) => t('cond.' + value);
 
+const initialsOf = (name) => String(name || '?')
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase() || '?';
+
 const dateStr = (iso) => iso
     ? new Date(iso).toLocaleString(localeCode(), {
         day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -45,9 +97,44 @@ function toast(message, isError = false) {
     const stack = document.getElementById('toasts');
     const node = document.createElement('div');
     node.className = 'toast' + (isError ? ' error' : '');
-    node.textContent = message;
+    node.innerHTML = `${isError ? ICONS.toastErr(16) : ICONS.toastOk(16)}<span>${esc(message)}</span>`;
     stack.appendChild(node);
     setTimeout(() => node.remove(), 3800);
+}
+
+/** Replaces broken external image URLs with the category vector illustration (CSP-safe). */
+function attachThumbFallbacks(root) {
+    if (!root) {
+        return;
+    }
+    root.querySelectorAll('img[data-fallback-cat]').forEach((img) => {
+        img.addEventListener('error', () => {
+            const cat = img.dataset.fallbackCat || 'OTHER';
+            const size = Number(img.dataset.fallbackSize || 34);
+            const placeholder = document.createElement('span');
+            placeholder.className = 'thumb-placeholder';
+            placeholder.innerHTML = categorySvg(cat, size);
+            img.replaceWith(placeholder);
+        }, { once: true });
+    });
+}
+
+function bindPasswordToggles(root) {
+    if (!root) {
+        return;
+    }
+    root.querySelectorAll('[data-toggle-pwd]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const input = document.getElementById(button.dataset.togglePwd);
+            if (!input) {
+                return;
+            }
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            button.innerHTML = show ? ICONS.eyeOff(16) : ICONS.eye(16);
+            button.title = t(show ? 'auth.hidePassword' : 'auth.showPassword');
+        });
+    });
 }
 
 async function api(path, options = {}) {
@@ -85,11 +172,13 @@ function requireLogin() {
     }
     document.getElementById('view').innerHTML = `
         <div class="empty">
-            <span class="big">🔒</span>
+            <div class="empty-icon">${ICONS.lock(26)}</div>
             <h2>${t('common.pleaseLogin')}</h2>
             <p>${t('common.loginRequired')}</p>
-            <a class="btn btn-primary" href="#/login">${t('common.login')}</a>
-            <a class="btn" href="#/register">${t('common.createAccount')}</a>
+            <div class="row" style="justify-content:center">
+                <a class="btn btn-primary" href="#/login">${t('common.login')}</a>
+                <a class="btn" href="#/register">${t('common.createAccount')}</a>
+            </div>
         </div>`;
     return false;
 }
@@ -116,18 +205,22 @@ function renderChrome() {
     if (!state.user) {
         account.innerHTML = `<a class="btn btn-sm" href="#/login">${t('common.login')}</a>`;
     } else {
-        const initials = state.user.name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+        const initials = initialsOf(state.user.name);
         const displayName = getLang() === 'zh' ? state.user.name : state.user.name.split(' ')[0];
         account.innerHTML = `
-            <button class="account-btn" id="account-toggle">
+            <button class="account-btn" id="account-toggle" type="button">
                 <span class="avatar">${esc(initials)}</span>${esc(displayName)}
             </button>
             <div class="menu" id="account-menu">
-                <a href="#/profile">${t('menu.profile')}</a>
-                <a href="#/my-listings">${t('menu.myListings')}</a>
-                <a href="#/requests">${t('menu.myRequests')}</a>
+                <div class="menu-head">
+                    <strong>${esc(state.user.name)}</strong>
+                    <small>${esc(state.user.studentNo || state.user.email || '')}</small>
+                </div>
+                <a href="#/profile">${ICONS.user(15)} ${t('menu.profile')}</a>
+                <a href="#/my-listings">${ICONS.box(15)} ${t('menu.myListings')}</a>
+                <a href="#/requests">${ICONS.note(15)} ${t('menu.myRequests')}</a>
                 <div class="divider"></div>
-                <button type="button" id="logout-btn">${t('menu.logout')}</button>
+                <button type="button" id="logout-btn">${ICONS.logout(15)} ${t('menu.logout')}</button>
             </div>`;
         const toggle = document.getElementById('account-toggle');
         const menu = document.getElementById('account-menu');
@@ -155,7 +248,7 @@ function renderChrome() {
 }
 
 function markNav(page) {
-    document.querySelectorAll('#nav a').forEach((link) => {
+    document.querySelectorAll('#nav a, #mobile-nav a').forEach((link) => {
         link.classList.toggle('active', link.dataset.nav === page);
     });
 }
@@ -198,25 +291,49 @@ function sortOptions(selected) {
     }).join('');
 }
 
-function listingCard(listing) {
+function listingCard(listing, isPreview = false) {
+    const cat = listing.category || 'OTHER';
     const visual = listing.photoUrl
-        ? `<img src="${esc(listing.photoUrl)}" alt="">`
-        : `<span>${CATEGORY_ICON[listing.category] || '📦'}</span>`;
-    return `
-        <a class="listing-card" href="#/listing/${listing.id}">
-            <div class="thumb">${visual}
-                <span class="tag badge-pill status-${listing.status}">${statusLabel(listing.status)}</span>
-            </div>
-            <div class="listing-body">
-                <div class="listing-title">${esc(listing.title)}</div>
+        ? `<img src="${esc(listing.photoUrl)}" alt="" data-fallback-cat="${esc(cat)}" data-fallback-size="34">`
+        : `<span class="thumb-placeholder">${categorySvg(cat, 34)}</span>`;
+    const favCount = listing.favoriteCount > 0
+        ? `<span class="fav-pill-mini">${ICONS.heart(12)} ${listing.favoriteCount}</span>`
+        : '';
+    const inner = `
+        <div class="thumb" data-cat="${esc(cat)}">${visual}
+            <span class="tag badge-pill status-${esc(listing.status || 'AVAILABLE')}">${statusLabel(listing.status || 'AVAILABLE')}</span>
+            <span class="cat-chip">${esc(categoryLabel(cat))}</span>
+        </div>
+        <div class="listing-body">
+            <div class="listing-title">${esc(listing.title || t('publish.previewTitlePh'))}</div>
+            <div class="listing-price-row">
                 <div class="price">${money(listing.price)}</div>
-                <div class="listing-meta">
-                    <span>${esc(conditionLabel(listing.condition))}</span><span>·</span>
-                    <span>${esc(categoryLabel(listing.category))}</span>
-                </div>
-                <div class="listing-meta"><span>${esc(listing.sellerName)}</span></div>
+                <span class="badge-pill badge-soft">${esc(conditionLabel(listing.condition || 'GOOD'))}</span>
             </div>
-        </a>`;
+            <div class="seller-row">
+                <span class="seller-chip">
+                    <span class="avatar avatar-sm">${esc(initialsOf(listing.sellerName))}</span>
+                    <span>${esc(listing.sellerName || '')}</span>
+                </span>
+                ${favCount}
+            </div>
+        </div>`;
+    return isPreview
+        ? `<div class="listing-card">${inner}</div>`
+        : `<a class="listing-card" href="#/listing/${listing.id}">${inner}</a>`;
+}
+
+function renderSkeletons(count = 8) {
+    const card = `
+        <div class="skeleton-card">
+            <div class="skeleton-box" style="aspect-ratio:4/3"></div>
+            <div style="padding:14px;display:flex;flex-direction:column;gap:9px">
+                <div class="skeleton-box" style="height:16px;width:86%;border-radius:6px"></div>
+                <div class="skeleton-box" style="height:16px;width:54%;border-radius:6px"></div>
+                <div class="skeleton-box" style="height:20px;width:44%;border-radius:6px;margin-top:4px"></div>
+            </div>
+        </div>`;
+    return `<div class="grid cards">${Array.from({ length: count }, () => card).join('')}</div>`;
 }
 
 /* ----------------------------------------------------------------- routing */
@@ -240,7 +357,10 @@ async function render() {
     const raw = (window.location.hash || '#/home').replace(/^#/, '');
     const path = raw.split('?')[0] || '/home';
     const view = document.getElementById('view');
-    view.innerHTML = `<div class="empty">${t('common.loading')}</div>`;
+    view.classList.remove('view-enter');
+    void view.offsetWidth;
+    view.classList.add('view-enter');
+    view.innerHTML = `<div class="empty"><p>${t('common.loading')}</p></div>`;
 
     let matched = null;
     for (const route of ROUTES) {
@@ -251,7 +371,7 @@ async function render() {
         }
     }
     if (!matched) {
-        view.innerHTML = `<div class="empty"><span class="big">🧭</span><h2>${t('common.pageNotFound')}</h2>
+        view.innerHTML = `<div class="empty"><div class="empty-icon">${ICONS.compass(26)}</div><h2>${t('common.pageNotFound')}</h2>
             <a class="btn btn-primary" href="#/home">${t('common.backToBrowse')}</a></div>`;
         return;
     }
@@ -259,13 +379,27 @@ async function render() {
     try {
         await matched.route.view(...matched.params);
     } catch (error) {
-        view.innerHTML = `<div class="empty"><span class="big">⚠️</span><h2>${t('common.somethingWrong')}</h2>
+        view.innerHTML = `<div class="empty"><div class="empty-icon">${ICONS.alert(26)}</div><h2>${t('common.somethingWrong')}</h2>
             <p>${esc(error.message)}</p><a class="btn" href="#/home">${t('common.backToBrowse')}</a></div>`;
     }
     window.scrollTo(0, 0);
 }
 
 /* -------------------------------------------------------------------- home */
+
+function heroArtSvg() {
+    return `
+        <svg viewBox="0 0 180 130" width="170" height="126" fill="none" aria-hidden="true">
+            <rect x="14" y="18" width="96" height="94" rx="18" fill="#e6f5f2" stroke="#99f6e4" stroke-width="1.5"/>
+            <rect x="68" y="10" width="98" height="94" rx="18" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+            <circle cx="117" cy="48" r="21" fill="#0f766e" fill-opacity="0.1"/>
+            <path d="M123 39l4 4-4 4M107 48v-1a4 4 0 0 1 4-4h16M111 57l-4-4 4-4M127 48v1a4 4 0 0 1-4 4h-16" stroke="#0f766e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="86" y="79" width="62" height="8" rx="4" fill="#e2e8f0"/>
+            <rect x="98" y="92" width="38" height="6" rx="3" fill="#fef3c7"/>
+            <circle cx="38" cy="44" r="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.4"/>
+            <circle cx="42" cy="88" r="6" fill="#14b8a6" fill-opacity="0.35"/>
+        </svg>`;
+}
 
 async function homeView() {
     if (!state.meta) {
@@ -274,25 +408,45 @@ async function homeView() {
     const filters = state.search;
     const view = document.getElementById('view');
 
+    const categoryPills = [
+        `<button type="button" class="cat-pill ${filters.category === '' ? 'on' : ''}" data-cat-pill="">
+            ${categorySvg('', 15)}<span>${t('home.allCategories')}</span>
+        </button>`,
+        ...(state.meta.categories || []).map((cat) => `
+            <button type="button" class="cat-pill ${filters.category === cat.value ? 'on' : ''}" data-cat-pill="${esc(cat.value)}">
+                ${categorySvg(cat.value, 15)}<span>${esc(categoryLabel(cat.value))}</span>
+            </button>`)
+    ].join('');
+
     const conditionChips = (state.meta.conditions || []).map((condition) => {
         const on = filters.conditions.includes(condition.value);
-        return `<span class="chip ${on ? 'on' : ''}" data-condition="${condition.value}">${esc(conditionLabel(condition.value))}</span>`;
+        return `<span class="chip ${on ? 'on' : ''}" data-condition="${condition.value}">${on ? ICONS.check(12) : ''}${esc(conditionLabel(condition.value))}</span>`;
     }).join('');
 
     view.innerHTML = `
-        <div class="page-head">
-            <div>
+        <section class="hero-banner">
+            <div class="hero-copy">
+                <div class="hero-pill"><span class="hero-pill-dot"></span><span>${t('home.badge')}</span></div>
                 <h1>${t('home.title')}</h1>
                 <p>${t('home.subtitle')}</p>
+                <div class="row">
+                    <a class="btn btn-primary" href="${state.user ? '#/publish' : '#/login'}">${t('home.sellCta')}</a>
+                    <a class="btn" href="#/requests">${t('home.postRequest')}</a>
+                </div>
             </div>
-            <a class="btn" href="#/requests">${t('home.postRequest')}</a>
-        </div>
+            <div class="hero-art">${heroArtSvg()}</div>
+        </section>
+
+        <div class="cat-pills" id="cat-pills">${categoryPills}</div>
 
         <form class="filter-panel" id="filter-form">
             <div class="filter-grid">
                 <div class="field">
                     <label for="f-keyword">${t('filter.keyword')}</label>
-                    <input id="f-keyword" placeholder="${t('filter.keywordPh')}" value="${esc(filters.keyword)}">
+                    <div class="input-wrap">
+                        <span class="input-icon">${ICONS.search(15)}</span>
+                        <input class="has-icon" id="f-keyword" placeholder="${t('filter.keywordPh')}" value="${esc(filters.keyword)}">
+                    </div>
                 </div>
                 <div class="field">
                     <label for="f-category">${t('filter.category')}</label>
@@ -300,27 +454,48 @@ async function homeView() {
                 </div>
                 <div class="field">
                     <label for="f-min">${t('filter.minPrice')}</label>
-                    <input id="f-min" type="number" min="0" step="1" placeholder="${t('filter.zero')}" value="${esc(filters.min)}">
+                    <div class="input-wrap">
+                        <span class="input-prefix">MOP</span>
+                        <input class="has-prefix" id="f-min" type="number" min="0" step="1" placeholder="${t('filter.zero')}" value="${esc(filters.min)}">
+                    </div>
                 </div>
                 <div class="field">
                     <label for="f-max">${t('filter.maxPrice')}</label>
-                    <input id="f-max" type="number" min="0" step="1" placeholder="${t('filter.anyPrice')}" value="${esc(filters.max)}">
+                    <div class="input-wrap">
+                        <span class="input-prefix">MOP</span>
+                        <input class="has-prefix" id="f-max" type="number" min="0" step="1" placeholder="${t('filter.anyPrice')}" value="${esc(filters.max)}">
+                    </div>
                 </div>
                 <div class="field">
                     <label for="f-sort">${t('filter.sort')}</label>
                     <select id="f-sort">${sortOptions(filters.sort)}</select>
                 </div>
             </div>
-            <div class="row" style="margin-top:12px">
-                <span style="font-size:13px;color:var(--text-soft)">${t('filter.condition')}</span>
+            <div class="row" style="margin-top:14px">
+                <span style="font-size:13px;font-weight:600;color:var(--text-soft)">${t('filter.condition')}</span>
                 <div class="chips" id="condition-chips">${conditionChips}</div>
                 <span class="spacer"></span>
                 <button class="btn btn-sm" type="button" id="reset-filters">${t('filter.reset')}</button>
-                <button class="btn btn-primary btn-sm" type="submit">${t('filter.search')}</button>
+                <button class="btn btn-primary btn-sm" type="submit">${ICONS.search(14)} ${t('filter.search')}</button>
             </div>
         </form>
 
-        <div id="results"><div class="empty">${t('home.searching')}</div></div>`;
+        <div id="results">${renderSkeletons(8)}</div>`;
+
+    document.getElementById('cat-pills').addEventListener('click', (event) => {
+        const pill = event.target.closest('[data-cat-pill]');
+        if (!pill) {
+            return;
+        }
+        const value = pill.dataset.catPill;
+        filters.category = value;
+        filters.page = 0;
+        document.getElementById('f-category').value = value;
+        document.querySelectorAll('#cat-pills [data-cat-pill]').forEach((node) => {
+            node.classList.toggle('on', node.dataset.catPill === value);
+        });
+        loadResults();
+    });
 
     document.getElementById('condition-chips').addEventListener('click', (event) => {
         const chip = event.target.closest('[data-condition]');
@@ -328,10 +503,12 @@ async function homeView() {
             return;
         }
         const value = chip.dataset.condition;
-        filters.conditions = filters.conditions.includes(value)
+        const active = filters.conditions.includes(value);
+        filters.conditions = active
             ? filters.conditions.filter((item) => item !== value)
             : filters.conditions.concat(value);
-        chip.classList.toggle('on');
+        chip.classList.toggle('on', !active);
+        chip.innerHTML = (!active ? ICONS.check(12) : '') + esc(conditionLabel(value));
     });
 
     document.getElementById('filter-form').addEventListener('submit', (event) => {
@@ -342,6 +519,9 @@ async function homeView() {
         filters.max = document.getElementById('f-max').value;
         filters.sort = document.getElementById('f-sort').value;
         filters.page = 0;
+        document.querySelectorAll('#cat-pills [data-cat-pill]').forEach((node) => {
+            node.classList.toggle('on', node.dataset.catPill === filters.category);
+        });
         loadResults();
     });
 
@@ -373,13 +553,14 @@ async function loadResults() {
     params.set('size', '20');
 
     const container = document.getElementById('results');
+    container.innerHTML = renderSkeletons(8);
     try {
         const result = await api('/search?' + params.toString());
         const page = result.data;
         if (!page.items.length) {
             container.innerHTML = `
                 <div class="empty">
-                    <span class="big">🔍</span>
+                    <div class="empty-icon">${ICONS.search(26)}</div>
                     <h2>${t('home.emptyTitle')}</h2>
                     <p>${t('home.emptyHint')}</p>
                     <button class="btn" id="clear-all">${t('home.clearFilters')}</button>
@@ -394,11 +575,13 @@ async function loadResults() {
             return;
         }
         container.innerHTML = `
-            <div class="row" style="margin-bottom:12px;color:var(--text-soft);font-size:13.5px">
+            <div class="row" style="margin-bottom:14px;color:var(--text-soft);font-size:13.5px;font-weight:550">
                 <span>${t(page.total === 1 ? 'home.countOne' : 'home.countMany', { n: page.total })}</span>
             </div>
-            <div class="grid cards">${page.items.map(listingCard).join('')}</div>
+            <div class="grid cards">${page.items.map((item) => listingCard(item)).join('')}</div>
             ${pagination(page)}`;
+
+        attachThumbFallbacks(container);
 
         container.querySelectorAll('[data-page]').forEach((button) => {
             button.addEventListener('click', () => {
@@ -407,7 +590,7 @@ async function loadResults() {
             });
         });
     } catch (error) {
-        container.innerHTML = `<div class="empty"><span class="big">⚠️</span><p>${esc(error.message)}</p></div>`;
+        container.innerHTML = `<div class="empty"><div class="empty-icon">${ICONS.alert(26)}</div><p>${esc(error.message)}</p></div>`;
     }
 }
 
@@ -437,37 +620,41 @@ async function listingView(id) {
         ? `<ul class="timeline">${detail.history.map((item) => `
             <li><span class="dot"></span><span>${item.fromStatus
                 ? statusLabel(item.fromStatus) + ' → '
-                : t('detail.createdAs', { status: statusLabel(item.toStatus) })}${item.fromStatus ? statusLabel(item.toStatus) : ''}
-            <span style="color:var(--text-faint)">· ${dateStr(item.changedAt)}</span></span></li>`).join('')}</ul>`
+                : t('detail.createdAs', { status: statusLabel(item.toStatus) })}${item.fromStatus ? statusLabel(item.toStatus) : ''}</span>
+            <span style="color:var(--text-faint);font-size:12px">${dateStr(item.changedAt)}</span></li>`).join('')}</ul>`
         : `<p style="color:var(--text-faint);font-size:13px">${t('detail.noHistory')}</p>`;
 
     const ownerActions = detail.owner ? `
-        <div class="card tight" style="margin-top:14px">
+        <div class="card tight" style="margin-top:16px;background:var(--surface-2)">
             <h3>${t('detail.sellerActions')}</h3>
             <div class="row">
                 ${listing.status === 'AVAILABLE' ? `<button class="btn btn-sm" id="act-reserve">${t('detail.reserve')}</button>` : ''}
-                ${listing.status === 'RESERVED' ? `<button class="btn btn-sm" id="act-sold">${t('detail.markSold')}</button>
+                ${listing.status === 'RESERVED' ? `<button class="btn btn-sm btn-primary" id="act-sold">${t('detail.markSold')}</button>
                      <button class="btn btn-sm" id="act-available">${t('detail.markAvailable')}</button>` : ''}
                 ${listing.status !== 'SOLD' ? `<a class="btn btn-sm" href="#/edit/${listing.id}">${t('common.edit')}</a>` : ''}
                 <button class="btn btn-sm btn-danger" id="act-delete">${t('common.delete')}</button>
             </div>
-            <p class="hint" style="margin:8px 0 0">${t('detail.statusHint')}</p>
+            <p class="hint" style="margin:10px 0 0;font-size:12.5px;color:var(--text-faint)">${t('detail.statusHint')}</p>
         </div>` : '';
 
     const favoriteButton = state.user && !detail.owner
-        ? `<button class="btn ${detail.favorite ? 'btn-primary' : ''}" id="fav-btn">${detail.favorite ? t('common.saveState') : t('common.unsaved')}</button>`
+        ? `<button class="btn btn-fav ${detail.favorite ? 'is-saved' : ''}" id="fav-btn">
+                ${detail.favorite ? ICONS.heartSolid(16) : ICONS.heart(16)}
+                <span>${detail.favorite ? t('common.saveState') : t('common.unsaved')}</span>
+           </button>`
         : '';
 
     view.innerHTML = `
-        <div class="row" style="margin-bottom:14px">
+        <div class="row" style="margin-bottom:16px;justify-content:space-between">
             <a class="btn btn-sm btn-ghost" href="#/home">${t('common.backToBrowse')}</a>
+            <button class="btn btn-sm" type="button" id="copy-link">${ICONS.copy(14)} ${t('detail.copyLink')}</button>
         </div>
         <div class="grid split">
             <div class="card">
-                <div class="row" style="align-items:center;gap:8px;margin-bottom:10px">
+                <div class="row" style="align-items:center;gap:8px;margin-bottom:12px">
                     <span class="badge-pill status-${listing.status}">${statusLabel(listing.status)}</span>
                     <span class="badge-pill badge-soft">${esc(conditionLabel(listing.condition))}</span>
-                    <span class="badge-pill badge-soft">${esc(categoryLabel(listing.category))}</span>
+                    <span class="badge-pill badge-accent">${esc(categoryLabel(listing.category))}</span>
                 </div>
                 <div class="detail-head">
                     <div>
@@ -476,24 +663,32 @@ async function listingView(id) {
                     </div>
                     <div class="detail-price">${money(listing.price)}</div>
                 </div>
-                <div class="thumb" style="aspect-ratio:16/7;margin:16px 0;border-radius:12px">
-                    ${listing.photoUrl ? `<img src="${esc(listing.photoUrl)}" alt="">` : `<span style="font-size:56px">${CATEGORY_ICON[listing.category] || '📦'}</span>`}
+                <div class="thumb detail-media" data-cat="${esc(listing.category)}">
+                    ${listing.photoUrl
+                        ? `<img src="${esc(listing.photoUrl)}" alt="" data-fallback-cat="${esc(listing.category)}" data-fallback-size="52">`
+                        : `<span class="thumb-placeholder" style="width:92px;height:92px;border-radius:24px">${categorySvg(listing.category, 50)}</span>`}
                 </div>
                 <h3>${t('detail.description')}</h3>
                 <p class="detail-body">${esc(listing.description)}</p>
-                <div class="row" style="margin-top:16px">${favoriteButton}</div>
+                <div class="row" style="margin-top:18px">${favoriteButton}</div>
                 ${ownerActions}
             </div>
 
-            <div class="stack">
+            <div class="stack sticky-side">
                 <div class="card tight">
+                    <div class="row" style="margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border)">
+                        <span class="avatar" style="width:38px;height:38px;font-size:14px">${esc(initialsOf(listing.sellerName))}</span>
+                        <div>
+                            <strong style="display:block;font-size:14.5px">${esc(listing.sellerName)}</strong>
+                            <small style="color:var(--text-faint);font-size:12px">${t('detail.campusSeller')}</small>
+                        </div>
+                    </div>
                     <h3>${t('detail.itemDetails')}</h3>
                     <dl class="kv">
-                        <dt>${t('detail.price')}</dt><dd>${money(listing.price)}</dd>
+                        <dt>${t('detail.price')}</dt><dd style="color:var(--accent-dark);font-weight:700">${money(listing.price)}</dd>
                         <dt>${t('detail.condition')}</dt><dd>${esc(conditionLabel(listing.condition))}</dd>
                         <dt>${t('detail.category')}</dt><dd>${esc(categoryLabel(listing.category))}</dd>
                         <dt>${t('detail.status')}</dt><dd>${statusLabel(listing.status)}</dd>
-                        <dt>${t('detail.seller')}</dt><dd>${esc(listing.sellerName)}</dd>
                         <dt>${t('detail.favoritedBy')}</dt><dd>${listing.favoriteCount}</dd>
                         <dt>${t('detail.lastUpdate')}</dt><dd>${dateStr(listing.updatedAt)}</dd>
                     </dl>
@@ -504,6 +699,22 @@ async function listingView(id) {
                 </div>
             </div>
         </div>`;
+
+    attachThumbFallbacks(view);
+
+    const copyBtn = document.getElementById('copy-link');
+    if (copyBtn) {
+        copyBtn.addEventListener('click', async () => {
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(window.location.href);
+                }
+                toast(t('detail.linkCopied'));
+            } catch (ignored) {
+                toast(t('detail.linkCopied'));
+            }
+        });
+    }
 
     const favButton = document.getElementById('fav-btn');
     if (favButton) {
@@ -573,7 +784,7 @@ async function publishView(editId) {
     if (editId) {
         const detail = (await api('/listings/' + editId)).data;
         if (!detail.owner) {
-            document.getElementById('view').innerHTML = `<div class="empty"><span class="big">⛔</span>
+            document.getElementById('view').innerHTML = `<div class="empty"><div class="empty-icon">${ICONS.lock(26)}</div>
                 <h2>${t('publish.notOwner')}</h2><a class="btn" href="#/home">${t('common.backToBrowse')}</a></div>`;
             return;
         }
@@ -588,39 +799,81 @@ async function publishView(editId) {
             </div>
             <a class="btn" href="#/my-listings">${t('publish.myListings')}</a>
         </div>
-        <form class="card" id="listing-form" style="max-width:660px">
-            <div class="field">
-                <label for="l-title">${t('form.title')}</label>
-                <input id="l-title" maxlength="100" required placeholder="${t('form.titlePh')}" value="${esc(existing ? existing.title : '')}">
-            </div>
-            <div class="field-row">
+        <div class="publish-grid">
+            <form class="card" id="listing-form">
                 <div class="field">
-                    <label for="l-category">${t('form.category')}</label>
-                    <select id="l-category">${categoryOptions(existing ? existing.category : '')}</select>
+                    <label for="l-title">${t('form.title')}</label>
+                    <input id="l-title" maxlength="100" required placeholder="${t('form.titlePh')}" value="${esc(existing ? existing.title : '')}">
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label for="l-category">${t('form.category')}</label>
+                        <select id="l-category">${categoryOptions(existing ? existing.category : '')}</select>
+                    </div>
+                    <div class="field">
+                        <label for="l-condition">${t('form.condition')}</label>
+                        <select id="l-condition">${conditionOptions(existing ? existing.condition : 'GOOD')}</select>
+                    </div>
                 </div>
                 <div class="field">
-                    <label for="l-condition">${t('form.condition')}</label>
-                    <select id="l-condition">${conditionOptions(existing ? existing.condition : 'GOOD')}</select>
+                    <label for="l-price">${t('form.price')}</label>
+                    <div class="input-wrap">
+                        <span class="input-prefix">MOP</span>
+                        <input class="has-prefix" id="l-price" type="number" min="0.01" step="0.01" required value="${existing ? existing.price : ''}">
+                    </div>
                 </div>
-            </div>
-            <div class="field">
-                <label for="l-price">${t('form.price')}</label>
-                <input id="l-price" type="number" min="0.01" step="0.01" required value="${existing ? existing.price : ''}">
-            </div>
-            <div class="field">
-                <label for="l-description">${t('form.description')}</label>
-                <textarea id="l-description" maxlength="2000" required placeholder="${t('form.descriptionPh')}">${esc(existing ? existing.description : '')}</textarea>
-            </div>
-            <div class="field">
-                <label for="l-photo">${t('form.photo')}</label>
-                <input id="l-photo" maxlength="300" placeholder="https://…" value="${esc(existing && existing.photoUrl ? existing.photoUrl : '')}">
-                <span class="hint">${t('publish.photoHint')}</span>
-            </div>
-            <div class="row">
-                <button class="btn btn-primary" type="submit">${existing ? t('publish.submitEdit') : t('publish.submitNew')}</button>
-                <button class="btn" type="button" id="cancel-btn">${t('common.cancel')}</button>
-            </div>
-        </form>`;
+                <div class="field">
+                    <label for="l-description">${t('form.description')}</label>
+                    <textarea id="l-description" maxlength="2000" required placeholder="${t('form.descriptionPh')}">${esc(existing ? existing.description : '')}</textarea>
+                </div>
+                <div class="field">
+                    <label for="l-photo">${t('form.photo')}</label>
+                    <input id="l-photo" maxlength="300" placeholder="https://…" value="${esc(existing && existing.photoUrl ? existing.photoUrl : '')}">
+                    <span class="hint">${t('publish.photoHint')}</span>
+                </div>
+                <div class="row">
+                    <button class="btn btn-primary" type="submit">${existing ? t('publish.submitEdit') : t('publish.submitNew')}</button>
+                    <button class="btn" type="button" id="cancel-btn">${t('common.cancel')}</button>
+                </div>
+            </form>
+
+            <aside class="sticky-side">
+                <div style="margin-bottom:10px">
+                    <h3 style="margin-bottom:2px">${t('publish.preview')}</h3>
+                    <p style="font-size:12.5px;color:var(--text-faint);margin:0">${t('publish.previewHint')}</p>
+                </div>
+                <div id="preview-slot"></div>
+            </aside>
+        </div>`;
+
+    const updatePreview = () => {
+        const slot = document.getElementById('preview-slot');
+        if (!slot) {
+            return;
+        }
+        const previewData = {
+            id: existing ? existing.id : 0,
+            title: document.getElementById('l-title').value.trim(),
+            category: document.getElementById('l-category').value || 'BOOKS',
+            condition: document.getElementById('l-condition').value || 'GOOD',
+            price: Number(document.getElementById('l-price').value) || 0,
+            status: existing ? existing.status : 'AVAILABLE',
+            photoUrl: document.getElementById('l-photo').value.trim() || null,
+            sellerName: (state.user && state.user.name) || t('publish.previewSeller'),
+            favoriteCount: existing ? existing.favoriteCount : 0
+        };
+        slot.innerHTML = listingCard(previewData, true);
+        attachThumbFallbacks(slot);
+    };
+
+    ['l-title', 'l-category', 'l-condition', 'l-price', 'l-photo'].forEach((fieldId) => {
+        const el = document.getElementById(fieldId);
+        if (el) {
+            el.addEventListener('input', updatePreview);
+            el.addEventListener('change', updatePreview);
+        }
+    });
+    updatePreview();
 
     document.getElementById('cancel-btn').addEventListener('click', () => go(existing ? '#/listing/' + existing.id : '#/home'));
 
@@ -661,19 +914,37 @@ async function myListingsView() {
     const listings = (await api('/my/listings')).data;
     const view = document.getElementById('view');
 
+    const availableCount = listings.filter((x) => x.status === 'AVAILABLE').length;
+    const reservedCount = listings.filter((x) => x.status === 'RESERVED').length;
+    const soldCount = listings.filter((x) => x.status === 'SOLD').length;
+    const favTotal = listings.reduce((sum, x) => sum + Number(x.favoriteCount || 0), 0);
+
     const rows = listings.map((listing) => `
         <tr>
-            <td><a href="#/listing/${listing.id}">${esc(listing.title)}</a>
-                <div class="listing-meta">${esc(categoryLabel(listing.category))} · ${esc(conditionLabel(listing.condition))}</div></td>
-            <td>${money(listing.price)}</td>
+            <td>
+                <div class="row" style="gap:10px;flex-wrap:nowrap">
+                    <div class="table-thumb thumb" data-cat="${esc(listing.category)}">
+                        ${listing.photoUrl
+                            ? `<img src="${esc(listing.photoUrl)}" alt="" data-fallback-cat="${esc(listing.category)}" data-fallback-size="18">`
+                            : categorySvg(listing.category, 18)}
+                    </div>
+                    <div style="min-width:0">
+                        <a href="#/listing/${listing.id}" style="font-weight:600;color:var(--text)">${esc(listing.title)}</a>
+                        <div class="listing-meta">${esc(categoryLabel(listing.category))} · ${esc(conditionLabel(listing.condition))}</div>
+                    </div>
+                </div>
+            </td>
+            <td style="font-weight:700;color:var(--accent-dark);font-variant-numeric:tabular-nums;white-space:nowrap">${money(listing.price)}</td>
             <td><span class="badge-pill status-${listing.status}">${statusLabel(listing.status)}</span></td>
-            <td>${listing.favoriteCount}</td>
-            <td>${dayStr(listing.createdAt)}</td>
-            <td class="row" style="gap:6px">
-                ${listing.status !== 'SOLD' ? `<a class="btn btn-sm" href="#/edit/${listing.id}">${t('common.edit')}</a>` : ''}
-                ${listing.status === 'AVAILABLE' ? `<button class="btn btn-sm" data-reserve="${listing.id}">${t('my.reserve')}</button>` : ''}
-                ${listing.status === 'RESERVED' ? `<button class="btn btn-sm" data-sold="${listing.id}">${t('my.sold')}</button>` : ''}
-                <button class="btn btn-sm btn-danger" data-delete="${listing.id}">${t('common.delete')}</button>
+            <td><span class="fav-pill-mini">${ICONS.heart(13)} ${listing.favoriteCount}</span></td>
+            <td style="color:var(--text-faint);font-size:13px;white-space:nowrap">${dayStr(listing.createdAt)}</td>
+            <td>
+                <div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:nowrap">
+                    ${listing.status !== 'SOLD' ? `<a class="btn btn-sm" href="#/edit/${listing.id}">${t('common.edit')}</a>` : ''}
+                    ${listing.status === 'AVAILABLE' ? `<button class="btn btn-sm" data-reserve="${listing.id}">${t('my.reserve')}</button>` : ''}
+                    ${listing.status === 'RESERVED' ? `<button class="btn btn-sm btn-primary" data-sold="${listing.id}">${t('my.sold')}</button>` : ''}
+                    <button class="btn btn-sm btn-danger" data-delete="${listing.id}">${t('common.delete')}</button>
+                </div>
             </td>
         </tr>`).join('');
 
@@ -684,7 +955,14 @@ async function myListingsView() {
             <a class="btn btn-primary" href="#/publish">${t('my.new')}</a>
         </div>
         ${listings.length ? `
-        <div class="card" style="padding:6px 14px">
+        <div class="stat-grid">
+            <div class="stat-card"><span>${t('my.statTotal')}</span><strong>${listings.length}</strong></div>
+            <div class="stat-card"><span>${t('my.statAvailable')}</span><strong style="color:var(--green)">${availableCount}</strong></div>
+            <div class="stat-card"><span>${t('my.statReserved')}</span><strong style="color:var(--amber)">${reservedCount}</strong></div>
+            <div class="stat-card"><span>${t('my.statSold')}</span><strong style="color:var(--text-soft)">${soldCount}</strong></div>
+            <div class="stat-card"><span>${t('my.statFavorites')}</span><strong style="color:var(--rose)">${favTotal}</strong></div>
+        </div>
+        <div class="card table-wrap" style="padding:0;overflow:hidden">
             <table>
                 <thead><tr>
                     <th>${t('my.item')}</th><th>${t('my.price')}</th><th>${t('my.status')}</th>
@@ -692,8 +970,10 @@ async function myListingsView() {
                 </tr></thead>
                 <tbody>${rows}</tbody>
             </table>
-        </div>` : `<div class="empty"><span class="big">📦</span><h2>${t('my.emptyTitle')}</h2>
+        </div>` : `<div class="empty"><div class="empty-icon">${ICONS.box(26)}</div><h2>${t('my.emptyTitle')}</h2>
             <p>${t('my.emptyHint')}</p><a class="btn btn-primary" href="#/publish">${t('my.sell')}</a></div>`}`;
+
+    attachThumbFallbacks(view);
 
     const change = async (id, status, messageKey) => {
         try {
@@ -743,15 +1023,16 @@ async function requestsView() {
             <div class="row" style="justify-content:space-between;align-items:flex-start">
                 <div>
                     <div class="row" style="gap:8px">
-                        <strong>${esc(request.keywords)}</strong>
+                        <strong style="font-size:15.5px">${esc(request.keywords)}</strong>
                         <span class="badge-pill ${request.status === 'ACTIVE' ? 'status-AVAILABLE' : 'status-SOLD'}">${t('reqState.' + request.status)}</span>
                     </div>
-                    <div class="listing-meta" style="margin-top:4px">
-                        ${esc(categoryLabel(request.category))} ·
-                        ${t('req.budget', { min: money(request.minBudget), max: money(request.maxBudget) })} ·
-                        ${t('req.acceptableCondition', { condition: conditionLabel(request.acceptableCondition) })}
+                    <div class="listing-meta" style="margin-top:6px">
+                        <span class="badge-pill badge-soft">${esc(categoryLabel(request.category))}</span>
+                        <span>${t('req.budget', { min: money(request.minBudget), max: money(request.maxBudget) })}</span>
+                        <span>·</span>
+                        <span>${t('req.acceptableCondition', { condition: conditionLabel(request.acceptableCondition) })}</span>
                     </div>
-                    ${request.requirements ? `<div class="listing-meta" style="margin-top:4px">${esc(request.requirements)}</div>` : ''}
+                    ${request.requirements ? `<div class="listing-meta" style="margin-top:6px;color:var(--text-soft)">${esc(request.requirements)}</div>` : ''}
                 </div>
                 ${request.status === 'ACTIVE' ? `<button class="btn btn-sm btn-danger" data-close="${request.id}">${t('req.close')}</button>` : ''}
             </div>
@@ -764,9 +1045,9 @@ async function requestsView() {
         <div class="grid split">
             <div class="stack">
                 <h2>${t('req.mine', { n: requests.length })}</h2>
-                ${requests.length ? list : `<div class="empty"><span class="big">📝</span><p>${t('req.emptyHint')}</p></div>`}
+                ${requests.length ? list : `<div class="empty"><div class="empty-icon">${ICONS.note(26)}</div><p>${t('req.emptyHint')}</p></div>`}
             </div>
-            <form class="card" id="request-form">
+            <form class="card sticky-side" id="request-form">
                 <h3>${t('req.newTitle')}</h3>
                 <div class="field">
                     <label for="r-keywords">${t('req.keywords')}</label>
@@ -779,11 +1060,17 @@ async function requestsView() {
                 <div class="field-row">
                     <div class="field">
                         <label for="r-min">${t('req.minBudget')}</label>
-                        <input id="r-min" type="number" min="0.01" step="0.01" required>
+                        <div class="input-wrap">
+                            <span class="input-prefix">MOP</span>
+                            <input class="has-prefix" id="r-min" type="number" min="0.01" step="0.01" required>
+                        </div>
                     </div>
                     <div class="field">
                         <label for="r-max">${t('req.maxBudget')}</label>
-                        <input id="r-max" type="number" min="0.01" step="0.01" required>
+                        <div class="input-wrap">
+                            <span class="input-prefix">MOP</span>
+                            <input class="has-prefix" id="r-max" type="number" min="0.01" step="0.01" required>
+                        </div>
                     </div>
                 </div>
                 <div class="field">
@@ -792,7 +1079,7 @@ async function requestsView() {
                 </div>
                 <div class="field">
                     <label for="r-requirements">${t('req.requirements')}</label>
-                    <textarea id="r-requirements" maxlength="500" style="min-height:70px"></textarea>
+                    <textarea id="r-requirements" maxlength="500" style="min-height:76px"></textarea>
                 </div>
                 <button class="btn btn-primary btn-block" type="submit">${t('req.publish')}</button>
             </form>
@@ -833,6 +1120,25 @@ async function requestsView() {
 
 /* ---------------------------------------------------------------- matches */
 
+function scoreRingSvg(score) {
+    const clamped = Math.max(0, Math.min(1, Number(score || 0)));
+    const r = 34;
+    const c = 2 * Math.PI * r;
+    const offset = c * (1 - clamped);
+    return `
+        <div class="score-ring-wrap">
+            <div class="score-svg">
+                <svg viewBox="0 0 80 80" width="80" height="80" aria-hidden="true">
+                    <circle class="score-track" cx="40" cy="40" r="${r}" fill="none" stroke-width="6"/>
+                    <circle class="score-arc" cx="40" cy="40" r="${r}" fill="none" stroke-width="6"
+                        stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/>
+                </svg>
+                <span class="score-val">${clamped.toFixed(2)}</span>
+            </div>
+            <span class="score-cap">${t('match.scoreLabel')}</span>
+        </div>`;
+}
+
 async function matchesView() {
     if (!requireLogin()) {
         return;
@@ -847,20 +1153,20 @@ async function matchesView() {
             <div class="score-bar">
                 <span>${label}</span>
                 <div class="bar"><span style="width:${Math.round(value * 100)}%"></span></div>
-                <span>${value.toFixed(2)}</span>
+                <span style="text-align:right;font-variant-numeric:tabular-nums">${value.toFixed(2)}</span>
             </div>`;
         return `
             <div class="card">
                 <div class="match-card">
-                    <div class="score-ring">${match.score.toFixed(2)}</div>
+                    ${scoreRingSvg(match.score)}
                     <div>
                         <div class="row" style="gap:8px">
                             <span class="badge-pill badge-accent">${t(match.myRole === 'SELLER' ? 'match.itemFound' : 'match.requestFound')}</span>
                             <span class="badge-pill badge-soft">${t('match.matchedOn', { date: dayStr(match.createdAt) })}</span>
                         </div>
-                        <h3 style="margin:8px 0 2px">
+                        <h3 style="margin:10px 0 3px">
                             <a href="#/listing/${listing.id}">${esc(listing.title)}</a>
-                            <span style="font-weight:600;color:var(--text-soft);font-size:14px">· ${money(listing.price)}</span>
+                            <span style="font-weight:700;color:var(--accent-dark);font-size:15px">· ${money(listing.price)}</span>
                         </h3>
                         <div class="listing-meta">
                             ${tEsc('match.listingLine', {
@@ -895,11 +1201,13 @@ async function matchesView() {
         </div>
         ${matches.length ? `<div class="stack">${cards}</div>` : `
             <div class="empty">
-                <span class="big">🤝</span>
+                <div class="empty-icon">${ICONS.handshake(26)}</div>
                 <h2>${t('match.emptyTitle')}</h2>
                 <p>${t('match.emptyHint')}</p>
-                <a class="btn btn-primary" href="#/publish">${t('match.sell')}</a>
-                <a class="btn" href="#/requests">${t('match.postRequest')}</a>
+                <div class="row" style="justify-content:center">
+                    <a class="btn btn-primary" href="#/publish">${t('match.sell')}</a>
+                    <a class="btn" href="#/requests">${t('match.postRequest')}</a>
+                </div>
             </div>`}`;
 }
 
@@ -915,31 +1223,34 @@ async function favoritesView() {
     view.innerHTML = `
         <div class="page-head">
             <div><h1>${t('fav.title')}</h1><p>${t('fav.subtitle')}</p></div>
+            ${favorites.length ? `<span class="badge-pill badge-accent">${favorites.length}</span>` : ''}
         </div>
         ${favorites.length
-            ? `<div class="grid cards">${favorites.map(listingCard).join('')}</div>`
-            : `<div class="empty"><span class="big">☆</span><h2>${t('fav.emptyTitle')}</h2>
+            ? `<div class="grid cards">${favorites.map((item) => listingCard(item)).join('')}</div>`
+            : `<div class="empty"><div class="empty-icon">${ICONS.heart(26)}</div><h2>${t('fav.emptyTitle')}</h2>
                <p>${t('fav.emptyHint')}</p>
                <a class="btn btn-primary" href="#/home">${t('fav.browse')}</a></div>`}`;
+
+    attachThumbFallbacks(view);
 }
 
 /* ----------------------------------------------------------- notifications */
 
 function notificationItem(item) {
     return `
-        <div class="card tight" style="border-left:3px solid ${item.read ? 'var(--border)' : 'var(--accent)'}">
+        <div class="card tight notif-card ${item.read ? '' : 'unread'}">
             <div class="row" style="justify-content:space-between;align-items:flex-start">
                 <div>
                     <div class="row" style="gap:8px;flex-wrap:wrap">
                         <strong>${esc(item.title)}</strong>
                         ${item.read ? '' : `<span class="badge-pill badge-accent">${t('common.new')}</span>`}
                         ${item.score === null || item.score === undefined ? '' :
-                            `<span class="badge-pill">${t('notif.score', { score: Number(item.score).toFixed(2) })}</span>`}
+                            `<span class="badge-pill badge-soft">${t('notif.score', { score: Number(item.score).toFixed(2) })}</span>`}
                         ${item.listingStatus
                             ? `<span class="badge-pill status-${item.listingStatus}">${statusLabel(item.listingStatus)}</span>`
                             : ''}
                     </div>
-                    <div style="color:var(--text-soft);font-size:13.5px;margin-top:4px">${esc(item.body)}</div>
+                    <div style="color:var(--text-soft);font-size:13.5px;margin-top:5px">${esc(item.body)}</div>
                     <div class="listing-meta" style="margin-top:6px">
                         ${dateStr(item.createdAt)}
                         ${item.listingId ? `· <a href="#/listing/${item.listingId}?from=notifications" data-notif-read="${item.id}">${t('notif.openListing')}</a>` : ''}
@@ -958,8 +1269,6 @@ async function notificationsView(pageNumber = 0) {
     const view = document.getElementById('view');
     view.dataset.notifPage = String(pageNumber);
 
-    // Group by want-to-buy request: status updates first, then each request (newest request
-    // first, best match score first inside the group), finally notifications without a request.
     const groupMap = new Map();
     page.items.forEach((item) => {
         const isStatus = item.type === 'STATUS_CHANGED';
@@ -990,8 +1299,8 @@ async function notificationsView(pageNumber = 0) {
         });
     });
     const groupedHtml = groups.map((group) => `
-        <div style="margin-top:18px">
-            <h3 style="margin:0 0 8px;font-size:15px;color:var(--text-soft)">${esc(group.label)}</h3>
+        <div style="margin-top:16px">
+            <h3 style="margin:0 0 10px;font-size:14px;color:var(--text-soft);text-transform:uppercase;letter-spacing:0.03em">${esc(group.label)}</h3>
             <div class="stack">${group.items.map(notificationItem).join('')}</div>
         </div>`).join('');
 
@@ -1001,7 +1310,7 @@ async function notificationsView(pageNumber = 0) {
             <button class="btn" id="read-all">${t('notif.markAll')}</button>
         </div>
         ${page.items.length ? `<div class="stack">${groupedHtml}</div>`
-            : `<div class="empty"><span class="big">🔔</span>
+            : `<div class="empty"><div class="empty-icon">${ICONS.bell(26)}</div>
                 <h2>${t('notif.emptyTitle')}</h2><p>${t('notif.emptyHint')}</p></div>`}
         ${pagination(page)}`;
 
@@ -1026,7 +1335,7 @@ async function notificationsView(pageNumber = 0) {
                 await notificationsView(Number(pageButton.dataset.page));
             }
         } catch (error) {
-            toast(error.message);
+            toast(error.message, true);
         }
     };
     view.querySelectorAll('[data-notif-read]').forEach((link) => {
@@ -1054,6 +1363,16 @@ async function profileView() {
     view.innerHTML = `
         <div class="page-head"><div><h1>${t('profile.title')}</h1>
             <p>${t('profile.subtitle')}</p></div></div>
+        <div class="profile-banner">
+            <span class="avatar avatar-lg">${esc(initialsOf(user.name))}</span>
+            <div>
+                <h2 style="margin-bottom:4px">${esc(user.name)}</h2>
+                <div class="row" style="gap:8px">
+                    <span class="badge-pill badge-accent">${esc(user.studentNo)}</span>
+                    <span style="font-size:13px;color:var(--text-faint)">${esc(user.email)}</span>
+                </div>
+            </div>
+        </div>
         <div class="grid split">
             <div class="stack">
                 <form class="card" id="profile-form">
@@ -1078,21 +1397,29 @@ async function profileView() {
                     <h3>${t('profile.changePassword')}</h3>
                     <div class="field">
                         <label for="p-old">${t('profile.current')}</label>
-                        <input id="p-old" type="password" required>
+                        <div class="input-wrap">
+                            <input class="has-action" id="p-old" type="password" required>
+                            <button class="input-eye" type="button" data-toggle-pwd="p-old" title="${t('auth.showPassword')}">${ICONS.eye(16)}</button>
+                        </div>
                     </div>
                     <div class="field">
                         <label for="p-new">${t('profile.newPwd')}</label>
-                        <input id="p-new" type="password" minlength="8" required>
+                        <div class="input-wrap">
+                            <input class="has-action" id="p-new" type="password" minlength="8" required>
+                            <button class="input-eye" type="button" data-toggle-pwd="p-new" title="${t('auth.showPassword')}">${ICONS.eye(16)}</button>
+                        </div>
                     </div>
                     <button class="btn" type="submit">${t('profile.updatePwd')}</button>
                 </form>
             </div>
-            <div class="card tight">
-                <h3>${t('profile.deleteTitle')}</h3>
+            <div class="card tight sticky-side" style="border-color:#fecaca;background:linear-gradient(180deg,#fff,#fef2f2 160%)">
+                <h3 style="color:var(--danger)">${t('profile.deleteTitle')}</h3>
                 <p style="font-size:13.5px;color:var(--text-soft)">${t('profile.deleteText')}</p>
                 <button class="btn btn-danger btn-block" id="delete-account">${t('profile.deleteButton')}</button>
             </div>
         </div>`;
+
+    bindPasswordToggles(view);
 
     document.getElementById('profile-form').addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -1149,11 +1476,16 @@ async function profileView() {
 /* -------------------------------------------------------------- auth pages */
 
 function loginView() {
-    document.getElementById('view').innerHTML = `
+    const view = document.getElementById('view');
+    view.innerHTML = `
         <div class="auth-wrap">
             <div class="card">
+                <div class="auth-brand">
+                    <span class="brand-mark">${ICONS.loop(19)}</span>
+                    <span class="badge-pill badge-accent">${t('auth.campusBadge')}</span>
+                </div>
                 <h2>${t('login.title')}</h2>
-                <p style="color:var(--text-soft);font-size:13.5px">${t('login.subtitle')}</p>
+                <p style="color:var(--text-soft);font-size:13.5px;margin-bottom:18px">${t('login.subtitle')}</p>
                 <form id="login-form">
                     <div class="field">
                         <label for="login-id">${t('login.identifier')}</label>
@@ -1161,13 +1493,27 @@ function loginView() {
                     </div>
                     <div class="field">
                         <label for="login-password">${t('login.password')}</label>
-                        <input id="login-password" type="password" required autocomplete="current-password">
+                        <div class="input-wrap">
+                            <input class="has-action" id="login-password" type="password" required autocomplete="current-password">
+                            <button class="input-eye" type="button" data-toggle-pwd="login-password" title="${t('auth.showPassword')}">${ICONS.eye(16)}</button>
+                        </div>
                     </div>
                     <button class="btn btn-primary btn-block" type="submit">${t('login.submit')}</button>
                 </form>
-                <p style="margin-top:14px;font-size:13.5px">${t('login.noAccount')} <a href="#/register">${t('common.register')}</a></p>
+                <div class="demo-hint">
+                    <span>${t('auth.demoHint')}</span>
+                    <button class="btn btn-sm" type="button" id="fill-demo">${t('auth.fillDemo')}</button>
+                </div>
+                <p style="margin-top:16px;font-size:13.5px;text-align:center">${t('login.noAccount')} <a href="#/register">${t('common.register')}</a></p>
             </div>
         </div>`;
+
+    bindPasswordToggles(view);
+
+    document.getElementById('fill-demo').addEventListener('click', () => {
+        document.getElementById('login-id').value = '9000000001';
+        document.getElementById('login-password').value = 'DemoOnly123!';
+    });
 
     document.getElementById('login-form').addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -1191,11 +1537,16 @@ function loginView() {
 }
 
 function registerView() {
-    document.getElementById('view').innerHTML = `
+    const view = document.getElementById('view');
+    view.innerHTML = `
         <div class="auth-wrap">
             <div class="card">
+                <div class="auth-brand">
+                    <span class="brand-mark">${ICONS.loop(19)}</span>
+                    <span class="badge-pill badge-accent">${t('auth.campusBadge')}</span>
+                </div>
                 <h2>${t('register.title')}</h2>
-                <p style="color:var(--text-soft);font-size:13.5px">${t('register.subtitle')}</p>
+                <p style="color:var(--text-soft);font-size:13.5px;margin-bottom:18px">${t('register.subtitle')}</p>
                 <form id="register-form">
                     <div class="field">
                         <label for="reg-name">${t('reg.name')}</label>
@@ -1205,9 +1556,8 @@ function registerView() {
                         <label for="reg-no">${t('reg.studentNo')}</label>
                         <input id="reg-no" inputmode="numeric" pattern="[0-9]{6,20}" maxlength="20"
                                autocomplete="username" required>
-                        <p style="margin:4px 0 0;font-size:12.5px;color:var(--text-soft)">
-                            ${t('reg.emailAuto')}
-                            <strong id="reg-email-preview">@student.must.edu.mo</strong>
+                        <p class="hint" style="margin:2px 0 0">
+                            ${t('reg.emailAuto')} <strong id="reg-email-preview">@student.must.edu.mo</strong>
                         </p>
                     </div>
                     <div class="field">
@@ -1217,23 +1567,31 @@ function registerView() {
                                    autocomplete="one-time-code" style="flex:1" required>
                             <button class="btn" type="button" id="send-code">${t('reg.sendCode')}</button>
                         </div>
-                        <p style="margin:4px 0 0;font-size:12.5px;color:var(--text-soft)">${t('reg.codeHint')}</p>
+                        <p class="hint" style="margin:2px 0 0">${t('reg.codeHint')}</p>
                     </div>
                     <div class="field-row">
                         <div class="field">
                             <label for="reg-password">${t('reg.password')}</label>
-                            <input id="reg-password" type="password" minlength="8" required>
+                            <div class="input-wrap">
+                                <input class="has-action" id="reg-password" type="password" minlength="8" required>
+                                <button class="input-eye" type="button" data-toggle-pwd="reg-password" title="${t('auth.showPassword')}">${ICONS.eye(16)}</button>
+                            </div>
                         </div>
                         <div class="field">
                             <label for="reg-confirm">${t('reg.confirm')}</label>
-                            <input id="reg-confirm" type="password" minlength="8" required>
+                            <div class="input-wrap">
+                                <input class="has-action" id="reg-confirm" type="password" minlength="8" required>
+                                <button class="input-eye" type="button" data-toggle-pwd="reg-confirm" title="${t('auth.showPassword')}">${ICONS.eye(16)}</button>
+                            </div>
                         </div>
                     </div>
                     <button class="btn btn-primary btn-block" type="submit">${t('reg.submit')}</button>
                 </form>
-                <p style="margin-top:14px;font-size:13.5px">${t('register.haveAccount')} <a href="#/login">${t('common.login')}</a></p>
+                <p style="margin-top:16px;font-size:13.5px;text-align:center">${t('register.haveAccount')} <a href="#/login">${t('common.login')}</a></p>
             </div>
         </div>`;
+
+    bindPasswordToggles(view);
 
     const noInput = document.getElementById('reg-no');
     const noPreview = document.getElementById('reg-email-preview');
@@ -1316,9 +1674,13 @@ async function boot() {
     applyStaticTranslations();
     bindLanguageSwitch();
 
-    document.getElementById('publish-btn').addEventListener('click', () => {
-        go(state.user ? '#/publish' : '#/login');
-    });
+    const goPublish = () => go(state.user ? '#/publish' : '#/login');
+    document.getElementById('publish-btn').addEventListener('click', goPublish);
+    const mobilePublish = document.getElementById('mobile-publish-btn');
+    if (mobilePublish) {
+        mobilePublish.addEventListener('click', goPublish);
+    }
+
     document.addEventListener('click', (event) => {
         const menu = document.getElementById('account-menu');
         if (menu && !event.target.closest('.account')) {
