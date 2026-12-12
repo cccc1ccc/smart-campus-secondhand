@@ -39,8 +39,8 @@ const I18N = {
         'common.loginRequired': 'This page belongs to your account.',
         'common.createAccount': 'Create an account',
         'common.saved': 'Save',
-        'common.saveState': '★ Saved',
-        'common.unsaved': '☆ Save',
+        'common.saveState': 'Saved',
+        'common.unsaved': 'Save',
         'common.students': 'students',
         'common.student': 'student',
 
@@ -255,7 +255,30 @@ const I18N = {
         'cond.NEW': 'New',
         'cond.LIKE_NEW': 'Like new',
         'cond.GOOD': 'Good',
-        'cond.FAIR': 'Fair'
+        'cond.FAIR': 'Fair',
+
+        'home.badge': 'MUST Campus Marketplace',
+        'home.sellCta': 'Sell an item',
+        'home.allCategories': 'All',
+        'detail.copyLink': 'Copy link',
+        'detail.linkCopied': 'Listing link copied',
+        'detail.campusSeller': 'MUST Verified Student',
+        'publish.preview': 'Live preview',
+        'publish.previewHint': 'How your item appears in the campus feed',
+        'publish.previewTitlePh': 'Your item title will appear here',
+        'publish.previewSeller': 'You',
+        'my.statTotal': 'Total',
+        'my.statAvailable': 'Available',
+        'my.statReserved': 'Reserved',
+        'my.statSold': 'Sold',
+        'my.statFavorites': 'Saved by',
+        'match.scoreLabel': 'Match',
+        'auth.showPassword': 'Show password',
+        'auth.hidePassword': 'Hide password',
+        'auth.campusBadge': 'MUST Campus Only · @student.must.edu.mo',
+        'auth.demoHint': 'Demo account: 9000000001 / DemoOnly123!',
+        'auth.fillDemo': 'Fill demo',
+        'nav.sellShort': 'Sell'
     },
 
     zh: {
@@ -295,8 +318,8 @@ const I18N = {
         'common.loginRequired': '这个页面属于你的账号。',
         'common.createAccount': '注册新账号',
         'common.saved': '收藏',
-        'common.saveState': '★ 已收藏',
-        'common.unsaved': '☆ 收藏',
+        'common.saveState': '已收藏',
+        'common.unsaved': '收藏',
         'common.students': '位同学',
         'common.student': '位同学',
 
@@ -511,7 +534,30 @@ const I18N = {
         'cond.NEW': '全新',
         'cond.LIKE_NEW': '几乎全新',
         'cond.GOOD': '成色良好',
-        'cond.FAIR': '有使用痕迹'
+        'cond.FAIR': '有使用痕迹',
+
+        'home.badge': '澳科大校园二手市集',
+        'home.sellCta': '发布闲置',
+        'home.allCategories': '全部',
+        'detail.copyLink': '复制链接',
+        'detail.linkCopied': '商品链接已复制',
+        'detail.campusSeller': '澳科大认证学生',
+        'publish.preview': '实时预览',
+        'publish.previewHint': '商品在校园列表中的展示效果',
+        'publish.previewTitlePh': '你的商品标题将显示在这里',
+        'publish.previewSeller': '我',
+        'my.statTotal': '全部商品',
+        'my.statAvailable': '在售中',
+        'my.statReserved': '已预订',
+        'my.statSold': '已售出',
+        'my.statFavorites': '获赞收藏',
+        'match.scoreLabel': '匹配度',
+        'auth.showPassword': '显示密码',
+        'auth.hidePassword': '隐藏密码',
+        'auth.campusBadge': '仅限澳科大校内 · @student.must.edu.mo',
+        'auth.demoHint': '演示账号：9000000001 / DemoOnly123!',
+        'auth.fillDemo': '填入演示账号',
+        'nav.sellShort': '发布'
     }
 };
 
