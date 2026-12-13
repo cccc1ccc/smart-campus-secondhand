@@ -26,7 +26,7 @@ end to end.
 | Security | Escaped user content, explicit public API allowlist, disabled H2 console, CSP/HSTS, secure session cookie in online profiles |
 | Persistence | MySQL online; H2 file database for local development |
 | Payments | Intentionally out of scope; the project does not process money |
-| Quality | 78 tests passing; 160 mutants with 89.40% mutation score on the three core classes |
+| Quality | 78 tests passing |
 | Deployment | Railway (Dockerfile build + managed MySQL + Brevo HTTPS API mail); VPS Docker + Caddy config kept as an alternative |
 | Live URL | **https://smart-campus-secondhand-production.up.railway.app** |
 
@@ -45,15 +45,10 @@ end to end.
 | Check | Result |
 |---|---:|
 | JUnit 5 suite | 78 passed, 0 failed |
-| Whole-project line coverage | 41.94% |
-| Whole-project branch coverage | 40.52% |
-| Mutation testing | 160 mutants, 135 detected, 89.40% score, 0 invalid |
 | Packaging | `mvnw.cmd clean verify` succeeds |
 
-Coverage is concentrated on the core service and registration paths. Controller, repository and
-browser-level integration coverage are still future work. See
-[`docs/testing/LLM_TESTING.md`](docs/testing/LLM_TESTING.md) for the reproducible test and mutation
-record.
+Tests cover the core service and registration paths. Controller, repository and browser-level
+integration coverage are still future work.
 
 ## Online friends beta
 
@@ -375,21 +370,12 @@ every sub-score so the result stays explainable.
 
 ### 11.8 Tests
 
-`mvnw.cmd clean test` runs 72 JUnit 5 tests with JaCoCo coverage: text tokenisation and weighting,
-matching gates and boundaries, registration/login lockout, MUST student e-mail verification, match
-creation/reopen/close, seller notices when a request closes, scheduled matching, API authorization,
-browser security headers, notification read counts, request grouping and score ordering. All pass.
+`mvnw.cmd clean test` runs 78 JUnit 5 tests: text tokenisation and weighting, matching gates and
+boundaries, registration/login lockout, MUST student e-mail verification, match creation/reopen/close,
+seller notices when a request closes, scheduled matching, API authorization, browser security headers,
+notification read counts, request grouping and score ordering. All pass.
 
-Mutation testing uses PIT 1.30.2 on `TextSimilarity`, `MatchingService` and `AuthService`:
-
-```bat
-mvnw.cmd org.pitest:pitest-maven:mutationCoverage
-java tools/MutationReport.java --pit target/pit-reports/mutations.xml --out target/mutation-report
-```
-
-The reproducible baseline, prompt log, survivor analysis and rubric limitations are in
-[`docs/testing/LLM_TESTING.md`](docs/testing/LLM_TESTING.md). Normalized result files are committed
-under `docs/testing/results/`. Public-release security changes and residual risks are recorded in
+Public-release security changes and residual risks are recorded in
 [`docs/PUBLIC_RELEASE.md`](docs/PUBLIC_RELEASE.md).
 
 ### 11.9 Known limitations in version 1
