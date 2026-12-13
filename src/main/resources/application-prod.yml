@@ -11,6 +11,9 @@ server:
 app:
   seed:
     enabled: false
+    # Seed the photo demo listings once when the hosted database is still empty.
+    # The runner is idempotent: it skips as soon as any listing exists.
+    photos: true
 
 spring:
   jpa:
