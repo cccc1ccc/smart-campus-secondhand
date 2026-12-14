@@ -176,6 +176,10 @@ public class ListingService {
                 .orElseThrow(() -> BizException.notFound("Listing not found"));
         boolean favorite = viewerId != null && favoriteRepository.existsByUserIdAndListingId(viewerId, listingId);
         boolean owner = viewerId != null && listing.getSeller().getId().equals(viewerId);
+        if (listing.isHidden() && !owner) {
+            // Moderated content stays invisible to the public; the owner still sees what happened.
+            throw BizException.notFound("Listing not found");
+        }
         List<StatusHistoryView> history = statusHistoryRepository.findByListingIdOrderByChangedAtAsc(listingId)
                 .stream()
                 .map(item -> new StatusHistoryView(

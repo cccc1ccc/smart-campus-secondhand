@@ -17,6 +17,7 @@ public record AdminUserView(
         boolean banned,
         String bannedReason,
         Instant bannedAt,
+        Instant bannedUntil,
         Instant createdAt
 ) {
 
@@ -24,6 +25,6 @@ public record AdminUserView(
         UserRole role = user.getRole();
         return new AdminUserView(user.getId(), user.getName(), user.getStudentNo(), user.getEmail(),
                 role, role.getLabel(), admin, user.isBanned(), user.getBannedReason(),
-                user.getBannedAt(), user.getCreatedAt());
+                user.getBannedAt(), user.getBannedUntil(), user.getCreatedAt());
     }
 }

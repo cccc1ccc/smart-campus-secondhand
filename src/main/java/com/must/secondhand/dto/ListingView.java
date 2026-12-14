@@ -31,7 +31,8 @@ public record ListingView(
         Instant updatedAt,
         Instant soldAt,
         long favoriteCount,
-        Integer matchCount
+        Integer matchCount,
+        boolean hidden
 ) {
 
     public static ListingView of(Listing listing) {
@@ -61,6 +62,7 @@ public record ListingView(
                 listing.getUpdatedAt(),
                 listing.getSoldAt(),
                 favoriteCount,
-                matchCount);
+                matchCount,
+                listing.isHidden());
     }
 }

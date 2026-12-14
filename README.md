@@ -26,7 +26,7 @@ end to end.
 | Security | Escaped user content, explicit public API allowlist, disabled H2 console, CSP/HSTS, secure session cookie in online profiles |
 | Persistence | MySQL online; H2 file database for local development |
 | Payments | Intentionally out of scope; the project does not process money |
-| Quality | 87 tests passing |
+| Quality | 95 tests passing |
 | Deployment | Railway (Dockerfile build + managed MySQL + Brevo HTTPS API mail); VPS Docker + Caddy config kept as an alternative |
 | Live URL | **https://smart-campus-secondhand-production.up.railway.app** |
 
@@ -38,6 +38,12 @@ end to end.
 - Buyers can post requests; the rule engine matches category, budget, condition and keywords, then
   sends in-system notifications to both sides.
 - Listing state moves through Available, Reserved and Sold with a status history.
+- Sellers upload a photo directly (JPEG/PNG/WebP, 5 MB); the server downscales, re-encodes to JPEG
+  and strips EXIF (including GPS) before storing it, and serves it from `/api/images/{id}`.
+- Any signed-in user can report a listing; moderators get a queue and can hide (reversible),
+  restore, or delete, with every decision written to an append-only audit log.
+- Registration requires an explicit privacy consent whose timestamp is stored; bans can be
+  time-boxed and lapse automatically.
 - Login uses the **student number only**; accounts are protected by BCrypt hashes and a
   five-attempt, ten-minute lockout.
 - The interface switches between English and Simplified Chinese and works from 380px phones to
@@ -58,11 +64,17 @@ A configured account sees **Admin console** in the account menu with two tables:
 
 - **Listings** — delete any listing (favorites, matches, status history and notifications are removed
   with it). Owners keep their own delete on *My listings*.
-- **Users** — ban or unban an account with an optional reason. A banned account cannot log in, and an
+- **Users** — ban or unban an account with an optional reason and length. A banned account cannot log in, and an
   existing session is rejected on its next API call. Administrator and own accounts are protected.
 
-Endpoints: `GET /api/admin/listings`, `DELETE /api/admin/listings/{id}`, `GET /api/admin/users`,
-`POST /api/admin/users/{id}/ban`. All return 403 for a caller whose number is not on the list.
+The console has four tabs: **Listings** (hide/restore/delete), **Reports** (user complaints),
+**Users** (ban with an optional duration, unban) and **Audit log** (who did what, when and why).
+
+Endpoints: `GET /api/admin/listings`, `POST /api/admin/listings/{id}/hide`,
+`POST /api/admin/listings/{id}/restore`, `DELETE /api/admin/listings/{id}`,
+`GET /api/admin/reports`, `POST /api/admin/reports/{id}/dismiss`, `GET /api/admin/users`,
+`POST /api/admin/users/{id}/ban`, `GET /api/admin/audit`. All return 403 for a caller whose number
+is not on the list.
 
 ### Professional, ethical and legal impact
 
@@ -71,16 +83,17 @@ decisions that create external impact and rates each on three axes:
 
 | Axis | What is assessed | Example finding |
 |---|---|---|
-| Professional | ACM/IEEE-CS code of ethics, claim accuracy, competence boundaries, disclosure | 87 tests and published performance figures back every quality claim; legal limits are stated rather than implied |
-| Ethical | Data minimisation, fairness of matching, moderation power, autonomy, honesty, inclusion | Matching is deterministic with published weights; a ban must carry a reason, but there is no appeal or audit trail yet |
-| Legal | Macau PDPA (Law 8/2005), cross-border transfer, consumer/marketplace rules, IP and licences | Minimal exposure and erasure are implemented; a privacy notice, processor agreements and a retention schedule are still open |
+| Professional | ACM/IEEE-CS code of ethics, claim accuracy, competence boundaries, disclosure | 95 tests and published performance figures back every quality claim; legal limits are stated rather than implied |
+| Ethical | Data minimisation, fairness of matching, moderation power, autonomy, honesty, inclusion | Matching is deterministic with published weights; bans carry a reason, can be time-boxed and every moderation action is audited. An appeal channel is still missing |
+| Legal | Macau PDPA (Law 8/2005), cross-border transfer, consumer/marketplace rules, IP and licences | Consent is recorded and erasure cascades; processor agreements, a retention schedule and counsel review of the notice are still open |
 
 Concretely implemented: read models never expose student numbers or e-mail addresses, credentials and
 verification codes are stored hashed, codes are rate-limited and single-use, account deletion
-cascades, moderators cannot act on their own or other administrator accounts, and output is escaped
-under a strict CSP. Open items with the highest exposure are the **cross-border transfer basis** for
-Railway/Brevo and the **absence of a moderation audit log**; both are flagged for review before the
-beta is used beyond the course.
+cascades, uploaded images are re-encoded to strip EXIF, consent is recorded with a timestamp,
+moderators cannot act on their own or other administrator accounts, and every moderation action is
+written to an audit log. Open items with the highest exposure are the **cross-border transfer basis**
+for Railway/Brevo and **counsel review of the privacy notice**; both are flagged for review before
+the beta is used beyond the course.
 
 Third-party obligations are recorded in [`NOTICE`](NOTICE): Apache-2.0, LGPL-2.1, MPL-2.0/EPL-1.0,
 GPL-2.0-with-FOSS-exception (MySQL Connector/J) and EPL-2.0 dependencies, plus the Unsplash-licensed
@@ -90,7 +103,7 @@ placeholder photographs used by the six demo listings.
 
 | Check | Result |
 |---|---:|
-| JUnit 5 suite | 87 passed, 0 failed |
+| JUnit 5 suite | 95 passed, 0 failed |
 | Packaging | `mvnw.cmd clean verify` succeeds |
 
 Tests cover the core service and registration paths. Controller, repository and browser-level
@@ -418,7 +431,7 @@ every sub-score so the result stays explainable.
 
 ### 11.8 Tests
 
-`mvnw.cmd clean test` runs 87 JUnit 5 tests: text tokenisation and weighting, matching gates and
+`mvnw.cmd clean test` runs 95 JUnit 5 tests: text tokenisation and weighting, matching gates and
 boundaries, registration/login lockout, student and teacher e-mail verification, match creation/reopen/close,
 seller notices when a request closes, scheduled matching, API authorization, browser security headers,
 notification read counts, request grouping and score ordering. All pass.

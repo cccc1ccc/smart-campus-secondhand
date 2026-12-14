@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+import java.time.Instant;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -27,6 +28,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     private static final Set<String> PUBLIC_GET = Set.of(
             "/api/meta", "/api/search", "/api/auth/me");
     private static final Pattern PUBLIC_LISTING = Pattern.compile("^/api/listings/\\d+$");
+    private static final Pattern PUBLIC_IMAGE = Pattern.compile("^/api/images/\\d+$");
     /** A banned user must still be able to log out and clear the session. */
     private static final String LOGOUT = "/api/auth/logout";
 
@@ -54,10 +56,14 @@ public class AuthInterceptor implements HandlerInterceptor {
                     throw BizException.unauthorized("Please log in to continue");
                 }
                 if (user.isBanned()) {
-                    session.invalidate();
-                    String reason = user.getBannedReason() == null ? ""
-                            : " Reason: " + user.getBannedReason();
-                    throw BizException.forbidden("This account has been banned." + reason);
+                    Instant until = user.getBannedUntil();
+                    boolean expired = until != null && until.isBefore(Instant.now());
+                    if (!expired) {
+                        session.invalidate();
+                        String reason = user.getBannedReason() == null ? ""
+                                : " Reason: " + user.getBannedReason();
+                        throw BizException.forbidden("This account has been banned." + reason);
+                    }
                 }
             }
         }
@@ -65,7 +71,9 @@ public class AuthInterceptor implements HandlerInterceptor {
         if ("POST".equals(method) && PUBLIC_POST.contains(path)) {
             return true;
         }
-        if ("GET".equals(method) && (PUBLIC_GET.contains(path) || PUBLIC_LISTING.matcher(path).matches())) {
+        if ("GET".equals(method) && (PUBLIC_GET.contains(path)
+                || PUBLIC_LISTING.matcher(path).matches()
+                || PUBLIC_IMAGE.matcher(path).matches())) {
             return true;
         }
 

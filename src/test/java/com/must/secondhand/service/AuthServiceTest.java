@@ -55,7 +55,7 @@ class AuthServiceTest {
 
     private RegisterForm registerForm() {
         return new RegisterForm(" Alice ", " 12400001 ", " Alice@Student.MUST.edu.mo ",
-                "123456", "Secret123", "Secret123", com.must.secondhand.model.enums.UserRole.STUDENT);
+                "123456", "Secret123", "Secret123", com.must.secondhand.model.enums.UserRole.STUDENT, true);
     }
 
     private User user() {
@@ -68,7 +68,7 @@ class AuthServiceTest {
     @DisplayName("Registration rejects different passwords before any lookup")
     void registerRejectsPasswordMismatch() {
         RegisterForm form = new RegisterForm("Alice", "12400001", "alice@student.must.edu.mo",
-                "123456", "Secret123", "Secret124", com.must.secondhand.model.enums.UserRole.STUDENT);
+                "123456", "Secret123", "Secret124", com.must.secondhand.model.enums.UserRole.STUDENT, true);
 
         assertThatThrownBy(() -> authService.register(form))
                 .isInstanceOfSatisfying(BizException.class, ex -> {
@@ -143,7 +143,7 @@ class AuthServiceTest {
     void registerAsTeacherUsesTeacherDomain() {
         RegisterForm form = new RegisterForm(" Prof ", " 12400099 ",
                 "12400099@teacher.must.edu.mo", "123456", "Secret123", "Secret123",
-                com.must.secondhand.model.enums.UserRole.TEACHER);
+                com.must.secondhand.model.enums.UserRole.TEACHER, true);
         when(passwordEncoder.encode("Secret123")).thenReturn("encoded-hash");
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 

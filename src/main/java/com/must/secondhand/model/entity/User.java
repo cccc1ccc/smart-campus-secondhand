@@ -60,6 +60,14 @@ public class User {
     @Column(name = "banned_at")
     private Instant bannedAt;
 
+    /** Null means the ban is permanent; otherwise access returns automatically at this time. */
+    @Column(name = "banned_until")
+    private Instant bannedUntil;
+
+    /** When the user accepted the privacy notice at registration (PDPA accountability). */
+    @Column(name = "privacy_accepted_at")
+    private Instant privacyAcceptedAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -167,6 +175,22 @@ public class User {
 
     public void setBannedAt(Instant bannedAt) {
         this.bannedAt = bannedAt;
+    }
+
+    public Instant getBannedUntil() {
+        return bannedUntil;
+    }
+
+    public void setBannedUntil(Instant bannedUntil) {
+        this.bannedUntil = bannedUntil;
+    }
+
+    public Instant getPrivacyAcceptedAt() {
+        return privacyAcceptedAt;
+    }
+
+    public void setPrivacyAcceptedAt(Instant privacyAcceptedAt) {
+        this.privacyAcceptedAt = privacyAcceptedAt;
     }
 
     public Instant getCreatedAt() {

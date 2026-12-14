@@ -32,11 +32,11 @@ public interface ListingRepository extends JpaRepository<Listing, Long>, JpaSpec
     Page<Listing> findByTitleContainingIgnoreCase(String title, Pageable pageable);
 
     /** Light projection used by the matching engine to avoid N+1 lazy loading. */
-    @Query("select l from Listing l join fetch l.seller where l.status = :status")
+    @Query("select l from Listing l join fetch l.seller where l.status = :status and l.hiddenAt is null")
     List<Listing> findActiveWithSeller(@Param("status") ListingStatus status);
 
     /** Used by the scheduled matching retry: only recent items are re-checked. */
-    @Query("select l from Listing l join fetch l.seller where l.status = :status and l.createdAt >= :after")
+    @Query("select l from Listing l join fetch l.seller where l.status = :status and l.hiddenAt is null and l.createdAt >= :after")
     List<Listing> findRecentActive(@Param("status") ListingStatus status, @Param("after") Instant after);
 
     @Query("select l from Listing l join fetch l.seller where l.id = :id")

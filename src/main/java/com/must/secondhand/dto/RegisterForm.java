@@ -33,7 +33,10 @@ public record RegisterForm(
         String confirmPassword,
 
         /** Student by default so older clients keep working. */
-        UserRole role
+        UserRole role,
+
+        /** Explicit acceptance of the privacy notice, recorded with a timestamp server-side. */
+        Boolean privacyAccepted
 ) {
     public UserRole roleOrDefault() {
         return role == null ? UserRole.STUDENT : role;

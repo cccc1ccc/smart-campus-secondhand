@@ -3,9 +3,12 @@ package com.must.secondhand.controller;
 import com.must.secondhand.common.ApiResponse;
 import com.must.secondhand.common.SessionSupport;
 import com.must.secondhand.dto.AdminPage;
+import com.must.secondhand.dto.AdminReportView;
 import com.must.secondhand.dto.AdminUserView;
 import com.must.secondhand.dto.BanForm;
+import com.must.secondhand.dto.HideForm;
 import com.must.secondhand.dto.ListingView;
+import com.must.secondhand.dto.ModerationActionView;
 import com.must.secondhand.service.AdminService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -44,10 +47,32 @@ public class AdminController {
         return ApiResponse.ok(adminService.listings(page, size, keyword));
     }
 
+    /** Preferred moderation step: reversible, and cheaper to defend than a hard delete. */
+    @PostMapping("/listings/{id}/hide")
+    public ApiResponse<ListingView> hideListing(@PathVariable Long id,
+                                                @Valid @RequestBody(required = false) HideForm form,
+                                                HttpSession session) {
+        Long adminId = SessionSupport.requireUserId(session);
+        adminService.requireAdmin(adminId);
+        return ApiResponse.ok("Listing hidden",
+                adminService.hideListing(adminId, id, form == null ? null : form.reasonOrNull()));
+    }
+
+    @PostMapping("/listings/{id}/restore")
+    public ApiResponse<ListingView> restoreListing(@PathVariable Long id,
+                                                   @Valid @RequestBody(required = false) HideForm form,
+                                                   HttpSession session) {
+        Long adminId = SessionSupport.requireUserId(session);
+        adminService.requireAdmin(adminId);
+        return ApiResponse.ok("Listing restored",
+                adminService.restoreListing(adminId, id, form == null ? null : form.reasonOrNull()));
+    }
+
     @DeleteMapping("/listings/{id}")
     public ApiResponse<Void> deleteListing(@PathVariable Long id, HttpSession session) {
-        adminService.requireAdmin(SessionSupport.requireUserId(session));
-        adminService.deleteListing(id);
+        Long adminId = SessionSupport.requireUserId(session);
+        adminService.requireAdmin(adminId);
+        adminService.deleteListing(adminId, id);
         return ApiResponse.ok("Listing deleted", null);
     }
 
@@ -61,8 +86,33 @@ public class AdminController {
     @PostMapping("/users/{id}/ban")
     public ApiResponse<AdminUserView> ban(@PathVariable Long id, @Valid @RequestBody BanForm form,
                                           HttpSession session) {
-        adminService.requireAdmin(SessionSupport.requireUserId(session));
+        Long adminId = SessionSupport.requireUserId(session);
+        adminService.requireAdmin(adminId);
         return ApiResponse.ok(form.bannedValue() ? "User banned" : "User unbanned",
-                adminService.setBanned(SessionSupport.requireUserId(session), id, form));
+                adminService.setBanned(adminId, id, form));
+    }
+
+    @GetMapping("/reports")
+    public ApiResponse<List<AdminReportView>> reports(@RequestParam(required = false) String status,
+                                                      HttpSession session) {
+        adminService.requireAdmin(SessionSupport.requireUserId(session));
+        return ApiResponse.ok(adminService.reports(status));
+    }
+
+    @PostMapping("/reports/{id}/dismiss")
+    public ApiResponse<AdminReportView> dismissReport(@PathVariable Long id,
+                                                      @Valid @RequestBody(required = false) HideForm form,
+                                                      HttpSession session) {
+        Long adminId = SessionSupport.requireUserId(session);
+        adminService.requireAdmin(adminId);
+        return ApiResponse.ok("Report dismissed",
+                adminService.dismissReport(adminId, id, form == null ? null : form.reasonOrNull()));
+    }
+
+    /** Newest 50 moderation actions, so every decision has a named author and a timestamp. */
+    @GetMapping("/audit")
+    public ApiResponse<List<ModerationActionView>> audit(HttpSession session) {
+        adminService.requireAdmin(SessionSupport.requireUserId(session));
+        return ApiResponse.ok(adminService.audit());
     }
 }

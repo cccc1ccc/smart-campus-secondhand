@@ -33,7 +33,8 @@ public record ListingForm(
         BigDecimal price,
 
         @Size(max = 300, message = "Photo URL must be at most 300 characters")
-        @Pattern(regexp = "^(https?://\\S{1,290})?$", message = "Photo URL must be an http(s) link")
+        @Pattern(regexp = "^(https?://\\S{1,290}|/api/images/\\d{1,12})?$",
+                message = "Photo URL must be an http(s) link or an uploaded image")
         String photoUrl
 ) {
 }

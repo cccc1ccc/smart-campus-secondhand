@@ -52,8 +52,9 @@ public class SearchService {
                                                       BigDecimal maxPrice, List<ItemCondition> conditions) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
-            // Search results never include sold or reserved listings.
+            // Search results never include sold, reserved or moderator-hidden listings.
             predicates.add(cb.equal(root.get("status"), ListingStatus.AVAILABLE));
+            predicates.add(cb.isNull(root.get("hiddenAt")));
 
             if (keyword != null && !keyword.isBlank()) {
                 String like = "%" + keyword.trim().toLowerCase() + "%";

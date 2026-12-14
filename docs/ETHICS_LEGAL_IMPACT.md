@@ -1,5 +1,9 @@
 # Professional, Ethical and Legal Impact Assessment
 
+Second pass (2026-12-14): the privacy notice/consent, moderation audit log, reversible hiding,
+time-boxed bans and the report queue were implemented after the first assessment, and the ratings
+below reflect that.
+
 Assessment of the decisions taken while building **Campus Loop**, a second-hand marketplace for
 Macau University of Science and Technology (MUST) students and teachers. It identifies the
 professional, ethical and legal consequences of the main engineering decisions and records which
@@ -28,12 +32,13 @@ mitigations are already in the product and which remain open.
 | # | Decision | Professional | Ethical | Legal | Risk | Implemented mitigation | Residual / planned |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | I1 | Verify identity through a MUST campus mailbox | Competent handling of institutional trust | Excludes non-MUST users by design | Processing of a student number and institutional e-mail | Med | Six-digit single-use code, 10-min TTL, 5 attempts, 60-s cooldown, daily cap; code stored hashed | Mail is a processor dependency (Brevo); no fallback channel |
-| I2 | Collect name, student number, e-mail, optional contact | Data minimisation is a professional duty | Users may not expect a visible display name | Personal data under Macau PDPA (Law 8/2005) | Med | Public read models expose display name only; number/e-mail only on `/api/me` | No privacy notice or consent screen yet |
+| I2 | Collect name, student number, e-mail, optional contact | Data minimisation is a professional duty | Users may not expect a visible display name | Personal data under Macau PDPA (Law 8/2005) | Med | Public read models expose display name only; number/e-mail only on `/api/me`; a privacy summary and an explicit consent checkbox gate registration, with `privacyAcceptedAt` stored server-side | No retention schedule yet; notice not reviewed by counsel |
 | I3 | Store passwords as BCrypt hashes | Standard practice; avoids plaintext | Protects users from credential theft | Security obligation under PDPA | Low | `spring-security-crypto`, hash never returned; 5-failure/10-minute lockout | No password reset or MFA |
 | I4 | Users may attach a photo URL | Duty to prevent harmful content | Third parties in photos may not consent | Image copyright, personality rights | Med–High | URL restricted to `http(s)`, escaped output, CSP `img-src 'self' data: https:` | No upload moderation, no takedown flow |
 | I5 | Rule-based matching with published weights | Explainable, testable engineering | Fair and non-discriminatory when rules are objective | Score-based decisions could affect users | Low–Med | Deterministic rules (category 0.40 / price 0.35 / condition 0.25), thresholds published in `/api/meta` and docs | Keyword proxies (language, spelling) can bias reach |
 | I6 | In-system notifications | Honest communication of system action | Avoids spam; no dark patterns | Contains listing titles (personal data of sellers) | Low | In-app only, 90-day retention, grouped inbox, no e-mail marketing | No per-user opt-out beyond closing requests |
-| I7 | Admin can delete listings and ban users | Power must be accountable | Ban lacks due process and appeal | Contractual fairness; possible defamation if reason is disclosed | High | Reason shown to the banned user, own/admin accounts protected, deny-by-default 403 | No audit log, no expiry, no appeal; deletion is irreversible |
+| I7 | Admin can delete listings and ban users | Power must be accountable | Ban lacks due process and appeal | Contractual fairness; possible defamation if reason is disclosed | High | Hide before delete (reversible), append-only audit log of every action, time-boxed bans with reason, own/admin accounts protected, deny-by-default 403, user report queue | No appeal workflow; hard delete (spam only) is still irreversible |
+| I7a | Any user can report a listing | Gives users a voice instead of silent abuse | Reporting can be weaponised against a seller | Defamation risk if reasons are published unredacted | Med | One open report per user per listing, reporter name visible only to moderators, reports resolved by dismiss or removal, decision recorded in the audit log | No SLA and no notification to the reporter when resolved |
 | I8 | Admin rights as a configured number list, not a role | Keeps schema simple and revocable | Concentrates power in one account | Access-control obligation | Med | List in `app.admin.student-numbers`, re-checked every request, env-var override | Single owner account; add a second moderator before scale |
 | I9 | Third-party processors (Railway, MySQL, Brevo) | Vendor due diligence | Users are not told where data is stored | Cross-border transfer rules; processor contracts | Med–High | TLS in transit, secrets via env vars, private database (no public TCP proxy) | Railway/Brevo regions may be outside Macau **(legal review)**; no DPA on record |
 | I10 | Demo accounts and demo photos | Clearly-labelled test data is professional | Must not impersonate real people | Reserved domains (`example.test`), image licensing | Low | Demo identities use RFC 2606 domains; demo image provenance recorded below | Demo photos are stock placeholders; replace before real listings |
@@ -50,7 +55,7 @@ mitigations are already in the product and which remain open.
 | --- | --- | --- |
 | Public interest | A campus marketplace should not become a channel for fraud or harassment | Institutional e-mail gate, moderation console, safe output encoding |
 | Client and employer | The "client" is the course team and, ultimately, MUST students | Requirements traced to the URS (F1–F8); scope exclusions documented |
-| Product quality | Claims must match measured behaviour | 87 automated tests; performance measured at ~18 ms P95 for filtered search |
+| Product quality | Claims must match measured behaviour | 95 automated tests; performance measured at ~18 ms P95 for filtered search |
 | Judgement | Limits of competence must be stated | Security and legal limits are listed in `PUBLIC_RELEASE.md`; this document flags items needing legal review |
 | Management | Honest planning and reporting | Version history and project log record decisions and reversals (D17 removal, D21 merge) |
 | Profession | Do not damage the reputation of the discipline | No scraping, no dark patterns, no hidden data sales |
@@ -103,10 +108,12 @@ Deleting listings and banning accounts are the strongest powers in the product.
 - Ethical safeguards implemented: a ban must carry a reason that the banned user sees; an admin
   cannot ban themselves or another configured admin; banned sessions are terminated on the next
   request rather than lingering.
-- Ethical gaps: no appeal path, no expiry, no audit trail, and deletion is irreversible. A moderator
-  could remove a legitimate listing without any record. **Recommendation:** append-only
-  `moderation_action` log (actor, target, action, reason, timestamp) plus time-boxed bans and a
-  "hide" state instead of hard deletion.
+- Ethical safeguards added after the first assessment: an append-only `moderation_action` log records
+  actor, target, action, reason and timestamp; **hide** (reversible) is the default moderation step and
+  a hard delete is reserved for spam/illegal content; bans can be time-boxed; and any user can report
+  a listing into a queue that a moderator must resolve.
+- Ethical gaps remaining: no formal appeal channel and no automatic notification to the reporter when
+  a report is resolved.
 
 ### 4.4 Autonomy and exit
 
@@ -194,9 +201,9 @@ explicit permission to keep it.
 
 | Area | Implemented now | Recommended before public launch |
 | --- | --- | --- |
-| Privacy notice | None | Short notice at registration: what is collected, why, retention, contact |
-| Consent | Action-based | Explicit checkbox with timestamp |
-| Moderation accountability | Reason, protected accounts | Audit log, appeal, time-boxed bans, hide instead of delete |
+| Privacy notice | Registration summary + explicit checkbox, `privacyAcceptedAt` recorded | Legal review of the notice; retention period stated |
+| Consent | Explicit checkbox with timestamp | Versioned consent text and re-consent on change |
+| Moderation accountability | Audit log, time-boxed bans, hide/restore, protected accounts, report queue | Appeal workflow and reporter notification |
 | Data subject access | Profile edit, erasure | JSON export of own data |
 | Retention | 90-day notifications | Written schedule for listings, matches and moderation records |
 | Breach response | None | Documented runbook and GPDP notification path |
@@ -211,9 +218,9 @@ explicit permission to keep it.
 | Rank | Risk | Likelihood | Impact | Direction |
 | --- | --- | --- | --- | --- |
 | 1 | Cross-border transfer of student data without documented basis | Med | High | Legal review + processor terms |
-| 2 | Moderator deletes/ bans without audit or appeal | Med | High | Audit log, appeal, expiry |
-| 3 | No privacy notice or explicit consent at registration | High | Med | Notice + checkbox |
-| 4 | Photo URL misuse (copyright, third-party likeness) | Med | Med | Report flow, takedown, upload checks |
+| 2 | No appeal channel for moderation decisions | Med | Med | Appeal + reporter notification |
+| 3 | Privacy notice not reviewed by counsel; retention schedule absent | Med | Med | Legal review + retention policy |
+| 4 | Uploaded photo misuse (copyright, third-party likeness) | Med | Med | Report flow, takedown; no automated image check |
 | 5 | Prohibited or fraudulent listings | Med | Med | Policy + reporting + keyword watch |
 | 6 | Stock demo photos mistaken for real goods | Low | Low | Replace before real listings |
 | 7 | Accessibility gaps exclude some users | Med | Low–Med | WCAG audit |
@@ -224,11 +231,11 @@ explicit permission to keep it.
 The project already behaves responsibly in the areas software can control: data minimisation in read
 models, hashed credentials and codes, rate limits, safe output encoding, explainable matching,
 protection against moderator self-dealing, and a documented list of residual security risks. The
-remaining exposure is mostly **governance rather than code**: a privacy notice and consent record,
-processor agreements for Railway and Brevo (including cross-border transfer), an audit trail for
-moderation, a retention schedule, and a content policy. Addressing those five items, together with
-replacing the placeholder photos and adding a `NOTICE` for third-party licences, would make the beta
-defensible for use beyond the course.
+remaining exposure is now mostly **governance rather than code**: counsel review of the privacy
+notice, processor agreements for Railway and Brevo (including cross-border transfer), a retention
+schedule, a content policy with a takedown SLA, and a reporter notification. The moderation audit
+trail, time-boxed bans, reversible hiding, the report queue and the consent record are implemented;
+replacing the placeholder demo photos remains a content task before real listings are published.
 
 ## 9. References
 

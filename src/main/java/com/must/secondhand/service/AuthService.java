@@ -38,6 +38,9 @@ public class AuthService {
         if (!form.password().equals(form.confirmPassword())) {
             throw new BizException("The two passwords do not match");
         }
+        if (!Boolean.TRUE.equals(form.privacyAccepted())) {
+            throw new BizException("Please read and accept the privacy notice to register");
+        }
         String email = verificationService.campusEmailOf(form.studentNo(), form.roleOrDefault());
         if (userRepository.existsByStudentNo(form.studentNo().trim())) {
             throw new BizException("This student number is already registered");
@@ -51,6 +54,7 @@ public class AuthService {
         // Registration only offers Student or Teacher; admin rights come from the configured list.
         user.setRole(form.roleOrDefault() == UserRole.TEACHER ? UserRole.TEACHER : UserRole.STUDENT);
         user.setCreatedAt(Instant.now());
+        user.setPrivacyAcceptedAt(Instant.now());
         return userRepository.save(user);
     }
 
@@ -86,8 +90,16 @@ public class AuthService {
         }
 
         if (user.isBanned()) {
-            String reason = user.getBannedReason() == null ? "" : " Reason: " + user.getBannedReason();
-            throw new BizException(HttpStatus.FORBIDDEN, "This account has been banned." + reason);
+            boolean expired = user.getBannedUntil() != null && user.getBannedUntil().isBefore(now);
+            if (!expired) {
+                String reason = user.getBannedReason() == null ? "" : " Reason: " + user.getBannedReason();
+                throw new BizException(HttpStatus.FORBIDDEN, "This account has been banned." + reason);
+            }
+            // A time-boxed ban has elapsed: restore the account on this login.
+            user.setBanned(false);
+            user.setBannedReason(null);
+            user.setBannedAt(null);
+            user.setBannedUntil(null);
         }
 
         user.setFailedAttempts(0);

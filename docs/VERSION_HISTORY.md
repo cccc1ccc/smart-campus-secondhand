@@ -8,7 +8,7 @@ proposal to the current online beta. The detailed engineering narrative stays in
   `MUST-Workspace/D2-team11-project` (both at the same commit)
 - **Live beta** — https://smart-campus-secondhand-production.up.railway.app
 - **Release line** — v0.1 (2026-10-08) to v1.9 (2026-12-14), 12 milestones
-- **Tests** — 87 passing
+- **Tests** — 95 passing
 
 ## Version overview
 
@@ -26,6 +26,7 @@ proposal to the current online beta. The detailed engineering narrative stays in
 | v1.7 | 2026-12-14 | Teacher registration, RMB pricing, mobile hardening | `59a3606` |
 | v1.8 | 2026-12-14 | Admin console: delete any listing, ban/unban users; owner as default admin | `0a38352`, `e9c4d1d` |
 | v1.9 | 2026-12-14 | Demo account follows the environment; login by student number only | `b1b709b`, `64ddd5e` |
+| v1.10 | 2026-12-14 | Compliance loop (consent, audit log, time-boxed bans, reversible hiding) and product loop (photo upload, reporting) | pending |
 
 ## What each release added
 
@@ -97,32 +98,42 @@ backend without losing the v1.4 behaviour; backend contract unchanged.
 - The demo account is read from `/api/meta` per environment: `9000000001` locally,
   `9000000000` (*Campus Loop Demo*) online, so *Fill demo* always works.
 
+### v1.10 — Compliance and moderation loop (2026-12-14)
+- Registration requires an explicit privacy consent; `privacyAcceptedAt` is stored server-side.
+- New append-only audit log (`moderation_actions`) for hide/restore/delete/ban/unban/report decisions.
+- Moderators hide a listing before deleting it; hidden listings leave search and public detail, while
+  the owner still sees their own listing.
+- Bans can be time-boxed and lapse automatically; the console shows the expiry.
+- Users can report a listing; moderators resolve the queue by dismissing or removing it.
+- Sellers upload photos directly; the server validates type/size, downscales to 1200 px, re-encodes
+  to JPEG (stripping EXIF/GPS) and serves them from `/api/images/{id}`.
+
 ## Current feature set
 
 | Area | State |
 | --- | --- |
-| Accounts | Student / teacher registration with verified campus mailbox, login by student number, profile editing, password change, account deletion |
-| Listings | Publish, edit, delete, photo URL, status history (Available / Reserved / Sold), 50 active-listing cap |
+| Accounts | Student / teacher registration with verified campus mailbox and recorded privacy consent, login by student number, profile editing, password change, account deletion |
+| Listings | Publish, edit, delete, direct photo upload (EXIF stripped), status history (Available / Reserved / Sold), 50 active-listing cap |
 | Discovery | Keyword search, category, condition, budget range, sorting, pagination |
 | Matching | Category, budget, condition and keyword rules; notifications to both sides; reopen/close |
 | Requests | Post, list and close want-to-buy requests |
-| Moderation | Admin console: delete any listing, ban/unban users with a reason |
+| Moderation | Admin console: hide/restore/delete any listing, report queue, ban/unban with a reason and optional duration, audit log of every action |
 | Interface | English / 中文, responsive from 380px to desktop |
 | Security | BCrypt, lockout, deny-by-default API allowlist, CSP/HSTS, secure session cookies online |
-| Quality | 87 JUnit 5 tests, packaging via `mvnw clean verify` |
+| Quality | 95 JUnit 5 tests, packaging via `mvnw clean verify` |
 
 ## Known limitations / next steps
 
 - Controller- and browser-level integration tests are still future work; the suite is service-level.
-- Moderation actions are not audited yet (no admin action log).
-- Bans have no expiry date; unban is manual.
-- Listings are deleted rather than hidden, so a moderator cannot restore one.
+- No appeal channel or reporter notification after a moderation decision.
+- Bans can be time-boxed, but there is no automatic notice to the banned user beyond the login message.
+- Hiding is reversible; a hard delete (spam/illegal content) is still permanent.
 - Payments and delivery are intentionally out of scope.
 
 ## Running it
 
 ```bash
-mvnw clean test                 # 87 tests
+mvnw clean test                 # 95 tests
 mvnw spring-boot:run            # http://localhost:8080 (H2, seeded)
 mvnw spring-boot:run -Dspring-boot.run.profiles=prod   # MySQL + Brevo HTTPS API
 ```

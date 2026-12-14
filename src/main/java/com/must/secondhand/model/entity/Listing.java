@@ -71,6 +71,13 @@ public class Listing {
     @Column(name = "sold_at")
     private Instant soldAt;
 
+    /**
+     * Set by a moderator instead of deleting: the listing stays in the database (restorable and
+     * auditable) but disappears from search and public detail pages.
+     */
+    @Column(name = "hidden_at")
+    private Instant hiddenAt;
+
     public Long getId() {
         return id;
     }
@@ -165,5 +172,17 @@ public class Listing {
 
     public void setSoldAt(Instant soldAt) {
         this.soldAt = soldAt;
+    }
+
+    public Instant getHiddenAt() {
+        return hiddenAt;
+    }
+
+    public void setHiddenAt(Instant hiddenAt) {
+        this.hiddenAt = hiddenAt;
+    }
+
+    public boolean isHidden() {
+        return hiddenAt != null;
     }
 }

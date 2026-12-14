@@ -1680,3 +1680,42 @@ tr:last-child td { border-bottom: 0; }
         display: none;
     }
 }
+
+/* ------------------------------------------------------------ consent + upload */
+
+.checkline {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    font-weight: 500;
+    color: var(--text-soft);
+    cursor: pointer;
+}
+
+.checkline input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 1px 0 0;
+    accent-color: var(--accent);
+    flex: none;
+}
+
+.field input[type="file"] {
+    font-size: 13px;
+    color: var(--text-soft);
+    padding: 8px 0;
+}
+
+.field input[type="file"]::file-selector-button {
+    margin-right: 10px;
+    padding: 7px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}

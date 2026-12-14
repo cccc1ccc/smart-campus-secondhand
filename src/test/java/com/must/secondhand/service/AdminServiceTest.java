@@ -9,12 +9,15 @@ import com.must.secondhand.repository.FavoriteRepository;
 import com.must.secondhand.repository.ListingRepository;
 import com.must.secondhand.repository.ListingStatusHistoryRepository;
 import com.must.secondhand.repository.MatchRecordRepository;
+import com.must.secondhand.repository.ListingReportRepository;
+import com.must.secondhand.repository.ModerationActionRepository;
 import com.must.secondhand.repository.NotificationRepository;
 import com.must.secondhand.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -24,6 +27,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -43,6 +47,12 @@ class AdminServiceTest {
     private ListingStatusHistoryRepository statusHistoryRepository;
     @Mock
     private NotificationRepository notificationRepository;
+    @Mock
+    private ModerationActionRepository moderationRepository;
+    @Mock
+    private ListingReportRepository reportRepository;
+    @Mock
+    private ReportService reportService;
 
     private AdminService adminService;
 
@@ -51,7 +61,10 @@ class AdminServiceTest {
         // 12400001 is the configured administrator in these tests.
         adminService = new AdminService(userRepository, listingRepository, favoriteRepository,
                 matchRecordRepository, statusHistoryRepository, notificationRepository,
+                moderationRepository, reportRepository, reportService,
                 new AdminAccess("12400001,12400005"));
+        lenient().when(moderationRepository.save(any(com.must.secondhand.model.entity.ModerationAction.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     private User admin() {
@@ -96,8 +109,9 @@ class AdminServiceTest {
         Listing listing = new Listing();
         listing.setId(9L);
         when(listingRepository.findById(9L)).thenReturn(Optional.of(listing));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin()));
 
-        adminService.deleteListing(9L);
+        adminService.deleteListing(1L, 9L);
 
         verify(favoriteRepository).deleteByListingId(9L);
         verify(matchRecordRepository).deleteByListingId(9L);
@@ -112,7 +126,7 @@ class AdminServiceTest {
         User admin = admin();
         when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
 
-        assertThatThrownBy(() -> adminService.setBanned(1L, 1L, new BanForm(true, "spam")))
+        assertThatThrownBy(() -> adminService.setBanned(1L, 1L, new BanForm(true, "spam", null)))
                 .isInstanceOfSatisfying(BizException.class,
                         ex -> assertThat(ex.getMessage()).contains("cannot ban your own"));
         verify(userRepository, never()).save(any());
@@ -127,7 +141,7 @@ class AdminServiceTest {
         otherAdmin.setRole(UserRole.TEACHER);
         when(userRepository.findById(5L)).thenReturn(Optional.of(otherAdmin));
 
-        assertThatThrownBy(() -> adminService.setBanned(1L, 5L, new BanForm(true, "spam")))
+        assertThatThrownBy(() -> adminService.setBanned(1L, 5L, new BanForm(true, "spam", null)))
                 .isInstanceOfSatisfying(BizException.class,
                         ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
     }
@@ -140,14 +154,57 @@ class AdminServiceTest {
         when(userRepository.findById(2L)).thenReturn(Optional.of(target));
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        adminService.setBanned(1L, 2L, new BanForm(true, "  spam listings  "));
+        adminService.setBanned(1L, 2L, new BanForm(true, "  spam listings  ", null));
         assertThat(target.isBanned()).isTrue();
         assertThat(target.getBannedReason()).isEqualTo("spam listings");
         assertThat(target.getBannedAt()).isNotNull();
 
-        adminService.setBanned(1L, 2L, new BanForm(false, null));
+        adminService.setBanned(1L, 2L, new BanForm(false, null, null));
         assertThat(target.isBanned()).isFalse();
         assertThat(target.getBannedReason()).isNull();
         assertThat(target.getBannedAt()).isNull();
+    }
+
+    @Test
+    @DisplayName("Hiding sets the timestamp, keeps the row and writes an audit entry")
+    void hideIsReversibleAndAudited() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin()));
+        User seller = student(2L);
+        Listing listing = new Listing();
+        listing.setId(9L);
+        listing.setTitle("Desk lamp");
+        listing.setSeller(seller);
+        listing.setCategory(com.must.secondhand.model.enums.Category.OTHER);
+        listing.setCondition(com.must.secondhand.model.enums.ItemCondition.GOOD);
+        listing.setPrice(new java.math.BigDecimal("12.00"));
+        when(listingRepository.findById(9L)).thenReturn(Optional.of(listing));
+        when(listingRepository.save(any(Listing.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(favoriteRepository.countByListingId(9L)).thenReturn(0L);
+
+        adminService.hideListing(1L, 9L, "wrong category");
+
+        assertThat(listing.isHidden()).isTrue();
+        assertThat(listing.getHiddenAt()).isNotNull();
+        verify(listingRepository, never()).delete(any(Listing.class));
+        ArgumentCaptor<com.must.secondhand.model.entity.ModerationAction> captor =
+                ArgumentCaptor.forClass(com.must.secondhand.model.entity.ModerationAction.class);
+        verify(moderationRepository).save(captor.capture());
+        assertThat(captor.getValue().getAction()).isEqualTo("LISTING_HIDE");
+        assertThat(captor.getValue().getReason()).isEqualTo("wrong category");
+    }
+
+    @Test
+    @DisplayName("A timed ban stores an expiry that a later login can honour")
+    void timedBanStoresExpiry() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin()));
+        User target = student(2L);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(target));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        adminService.setBanned(1L, 2L, new BanForm(true, "spam", 24));
+
+        assertThat(target.isBanned()).isTrue();
+        assertThat(target.getBannedUntil()).isNotNull();
+        assertThat(target.getBannedUntil()).isAfter(java.time.Instant.now().plusSeconds(23 * 3600));
     }
 }
