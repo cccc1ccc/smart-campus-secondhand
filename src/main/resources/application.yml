@@ -49,6 +49,8 @@ app:
   seed:
     enabled: true
     listings: 5000
+    # Evaluation only: keep all seeded listings AVAILABLE so the benchmark covers the full corpus.
+    force-available: ${SEED_FORCE_AVAILABLE:false}
   admin:
     # Comma-separated student numbers that are administrators. Defaults to the project owner's
     # number; ADMIN_STUDENT_NUMBERS in the hosting environment overrides it.

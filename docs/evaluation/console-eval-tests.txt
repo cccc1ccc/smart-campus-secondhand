@@ -1,0 +1,7 @@
+[INFO] Running com.must.secondhand.eval.MatchingQualityTest
+[F5] groups=50 | labelled relevant=190 | in top-3=140 | group recall=100.0% | pair recall@3=73.7% | top-3 precision=93.3%
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.822 s -- in com.must.secondhand.eval.MatchingQualityTest
+[INFO] Running com.must.secondhand.eval.SearchPerformanceTest
+[PERF-1.2] listings=5000 | runs=30 | P50=7 ms | P95=14 ms | max=17 ms
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.774 s -- in com.must.secondhand.eval.SearchPerformanceTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0

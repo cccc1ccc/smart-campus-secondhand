@@ -26,7 +26,7 @@ end to end.
 | Security | Escaped user content, explicit public API allowlist, disabled H2 console, CSP/HSTS, secure session cookie in online profiles |
 | Persistence | MySQL online; H2 file database for local development |
 | Payments | Intentionally out of scope; the project does not process money |
-| Quality | 95 tests passing |
+| Quality | 97 tests passing |
 | Deployment | Railway (Dockerfile build + managed MySQL + Brevo HTTPS API mail); VPS Docker + Caddy config kept as an alternative |
 | Live URL | **https://smart-campus-secondhand-production.up.railway.app** |
 
@@ -99,11 +99,32 @@ Third-party obligations are recorded in [`NOTICE`](NOTICE): Apache-2.0, LGPL-2.1
 GPL-2.0-with-FOSS-exception (MySQL Connector/J) and EPL-2.0 dependencies, plus the Unsplash-licensed
 placeholder photographs used by the six demo listings.
 
+### Quantitative evaluation
+
+The proposal's numeric targets are measured, not asserted. Both are checked on every build by
+JUnit and can be reproduced over HTTP with the scripts in `tools/eval/`:
+
+| Metric | Target | Measured | Evidence |
+| --- | --- | --- | --- |
+| Filtered search P95 at 5,000 listings | < 2,000 ms | **14 ms** service-level (30 queries) · **30.4 ms** over HTTP (240 requests, concurrency 12) | `SearchPerformanceTest`, `tools/eval/loadtest-search.mjs` |
+| F5 matching recall, 50 sample groups | ≥ 85 % | **100 %** group recall (73.7 % pair recall@3) | `MatchingQualityTest` + `EvalDataset` |
+| F5 top-3 precision | ≥ 70 % | **93.3 %** | `MatchingQualityTest` |
+
+Method, datasets, raw console output and screenshots are in
+[`docs/evaluation/RESULTS.md`](docs/evaluation/RESULTS.md); the workload details and limitations
+(H2 in-memory, warm data, synthetic labels) are stated there so the numbers are not over-read.
+
+```bash
+./mvnw -o clean test -Dtest=SearchPerformanceTest,MatchingQualityTest   # both targets
+tools/eval/seed-5000.sh                                                  # 5,000-listing corpus
+node tools/eval/loadtest-search.mjs                                      # HTTP P95
+```
+
 ### Quality snapshot
 
 | Check | Result |
 |---|---:|
-| JUnit 5 suite | 95 passed, 0 failed |
+| JUnit 5 suite | 97 passed, 0 failed |
 | Packaging | `mvnw.cmd clean verify` succeeds |
 
 Tests cover the core service and registration paths. Controller, repository and browser-level
@@ -431,7 +452,7 @@ every sub-score so the result stays explainable.
 
 ### 11.8 Tests
 
-`mvnw.cmd clean test` runs 95 JUnit 5 tests: text tokenisation and weighting, matching gates and
+`mvnw.cmd clean test` runs 97 JUnit 5 tests: text tokenisation and weighting, matching gates and
 boundaries, registration/login lockout, student and teacher e-mail verification, match creation/reopen/close,
 seller notices when a request closes, scheduled matching, API authorization, browser security headers,
 notification read counts, request grouping and score ordering. All pass.

@@ -55,6 +55,10 @@ public class SeedDataRunner implements ApplicationRunner {
     @Value("${app.seed.listings:5000}")
     private int targetListings;
 
+    /** Evaluation mode: keep every seeded listing searchable so a benchmark measures the full corpus. */
+    @Value("${app.seed.force-available:false}")
+    private boolean forceAvailable;
+
     public SeedDataRunner(UserRepository userRepository,
                           ListingRepository listingRepository,
                           BuyRequestRepository buyRequestRepository,
@@ -92,6 +96,12 @@ public class SeedDataRunner implements ApplicationRunner {
         // Bulk data belongs to the "other students" so the demo accounts stay under the
         // 50-active-listing limit and remain usable for the live demonstration.
         createBulkListings(students.subList(8, students.size()), bulk);
+
+        if (forceAvailable) {
+            int updated = jdbcTemplate.update(
+                    "update listings set status = 'AVAILABLE', sold_at = null, hidden_at = null");
+            log.info("Evaluation mode: {} listings set to AVAILABLE for the search benchmark", updated);
+        }
 
         log.info("Seed finished in {} ms: {} users, {} listings ({} curated), {} active requests",
                 Duration.between(start, Instant.now()).toMillis(),

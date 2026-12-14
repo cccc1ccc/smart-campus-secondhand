@@ -1,0 +1,11 @@
+Target   : http://127.0.0.1:8081
+Requests : 240 (concurrency 12)
+Listings : 5000 (meta ok: true)
+
+Completed : 240/240 (failures: 0)
+P50       : 12.4 ms
+P95       : 30.4 ms
+P99       : 34.9 ms
+Max       : 37.6 ms
+Throughput: 851.9 req/s over 0.28 s
+Target    : P95 < 2000 ms -> PASS
