@@ -22,8 +22,8 @@ SPRING_PROFILES_ACTIVE=prod
 DB_URL=jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
 DB_USER=${{MySQL.MYSQLUSER}}
 DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}
-# Comma-separated student numbers allowed into /#/admin. Leave empty for no admins.
-ADMIN_STUDENT_NUMBERS=
+# Comma-separated student numbers allowed into /#/admin. Defaults to 1240016186 when unset.
+ADMIN_STUDENT_NUMBERS=1240016186
 MAIL_TRANSPORT=api
 BREVO_API_KEY=xkeysib-your-api-key
 MAIL_FROM=Campus Loop <verified-sender@example.com>

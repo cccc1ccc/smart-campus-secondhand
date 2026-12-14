@@ -45,7 +45,8 @@ end to end.
 Moderators are **not** a stored role: a comma-separated allow-list of student numbers in
 `app.admin.student-numbers` (environment variable `ADMIN_STUDENT_NUMBERS`) decides who is an
 administrator, so access is granted or revoked without touching the database and takes effect on the
-next request. There is no default admin — an empty list means nobody can moderate.
+next request. The default list contains the project owner's number (`1240016186`); setting
+`ADMIN_STUDENT_NUMBERS` replaces it, and an empty value disables moderation entirely.
 
 A configured account sees **Admin console** in the account menu with two tables:
 

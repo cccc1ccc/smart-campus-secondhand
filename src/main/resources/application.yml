@@ -46,9 +46,9 @@ app:
     enabled: true
     listings: 5000
   admin:
-    # Comma-separated student numbers that are administrators. Empty means nobody is admin.
-    # Set ADMIN_STUDENT_NUMBERS in the hosting environment to grant moderation rights.
-    student-numbers: ${ADMIN_STUDENT_NUMBERS:}
+    # Comma-separated student numbers that are administrators. Defaults to the project owner's
+    # number; ADMIN_STUDENT_NUMBERS in the hosting environment overrides it.
+    student-numbers: ${ADMIN_STUDENT_NUMBERS:1240016186}
 
 logging:
   level:
