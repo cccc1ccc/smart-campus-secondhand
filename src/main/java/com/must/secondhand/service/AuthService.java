@@ -37,7 +37,7 @@ public class AuthService {
         if (!form.password().equals(form.confirmPassword())) {
             throw new BizException("The two passwords do not match");
         }
-        String email = verificationService.campusEmailOf(form.studentNo());
+        String email = verificationService.campusEmailOf(form.studentNo(), form.roleOrDefault());
         if (userRepository.existsByStudentNo(form.studentNo().trim())) {
             throw new BizException("This student number is already registered");
         }
@@ -47,6 +47,7 @@ public class AuthService {
         verificationService.verifyAndConsume(email, form.verificationCode());
         User user = new User(form.name().trim(), form.studentNo().trim(), email,
                 passwordEncoder.encode(form.password()));
+        user.setRole(form.roleOrDefault());
         user.setCreatedAt(Instant.now());
         return userRepository.save(user);
     }

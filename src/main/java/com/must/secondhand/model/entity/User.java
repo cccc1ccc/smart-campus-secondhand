@@ -1,7 +1,10 @@
 package com.must.secondhand.model.entity;
 
+import com.must.secondhand.model.enums.UserRole;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -29,6 +32,11 @@ public class User {
 
     @Column(name = "password_hash", nullable = false, length = 100)
     private String passwordHash;
+
+    /** Campus role chosen at registration; old rows without a role are students. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private UserRole role = UserRole.STUDENT;
 
     @Column(length = 120)
     private String contact;
@@ -90,6 +98,14 @@ public class User {
 
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    public UserRole getRole() {
+        return role == null ? UserRole.STUDENT : role;
+    }
+
+    public void setRole(UserRole role) {
+        this.role = role;
     }
 
     public String getContact() {

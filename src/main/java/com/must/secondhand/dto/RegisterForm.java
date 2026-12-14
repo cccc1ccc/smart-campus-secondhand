@@ -1,11 +1,12 @@
 package com.must.secondhand.dto;
 
+import com.must.secondhand.model.enums.UserRole;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** Registration form (REQ-1.1): five input fields. */
+/** Registration form (REQ-1.1): five input fields plus the campus role. */
 public record RegisterForm(
         @NotBlank(message = "Name is required")
         @Size(max = 60, message = "Name must be at most 60 characters")
@@ -29,6 +30,12 @@ public record RegisterForm(
         String password,
 
         @NotBlank(message = "Please repeat the password")
-        String confirmPassword
+        String confirmPassword,
+
+        /** Student by default so older clients keep working. */
+        UserRole role
 ) {
+    public UserRole roleOrDefault() {
+        return role == null ? UserRole.STUDENT : role;
+    }
 }

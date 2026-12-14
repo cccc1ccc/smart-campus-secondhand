@@ -234,8 +234,8 @@ public class ListingService {
             }
             notificationService.notifyUser(userId, NotificationType.PRICE_CHANGED,
                     "Price changed on a favorited item",
-                    "The price of \"" + listing.getTitle() + "\" changed from MOP " + oldPrice
-                            + " to MOP " + listing.getPrice() + ".",
+                    "The price of \"" + listing.getTitle() + "\" changed from RMB " + oldPrice
+                            + " to RMB " + listing.getPrice() + ".",
                     listing.getId(), null);
         }
     }

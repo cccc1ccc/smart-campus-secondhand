@@ -1,6 +1,7 @@
 package com.must.secondhand.dto;
 
 import com.must.secondhand.model.entity.User;
+import com.must.secondhand.model.enums.UserRole;
 
 import java.time.Instant;
 
@@ -11,11 +12,14 @@ public record UserView(
         String studentNo,
         String email,
         String contact,
+        UserRole role,
+        String roleLabel,
         Instant createdAt
 ) {
 
     public static UserView of(User user) {
+        UserRole role = user.getRole();
         return new UserView(user.getId(), user.getName(), user.getStudentNo(), user.getEmail(),
-                user.getContact(), user.getCreatedAt());
+                user.getContact(), role, role.getLabel(), user.getCreatedAt());
     }
 }

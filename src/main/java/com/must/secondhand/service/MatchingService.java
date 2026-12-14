@@ -234,7 +234,7 @@ public class MatchingService {
     }
 
     private void notifyMatch(Listing listing, BuyRequest request, PairScore score) {
-        String amount = "MOP " + listing.getPrice().setScale(2, RoundingMode.HALF_UP);
+        String amount = "RMB " + listing.getPrice().setScale(2, RoundingMode.HALF_UP);
         notificationService.notifyUser(
                 request.getBuyer().getId(),
                 NotificationType.MATCH_FOUND,

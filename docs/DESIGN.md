@@ -208,7 +208,7 @@ erDiagram
 | Primary keys | Surrogate `BIGINT IDENTITY`, never natural keys, so a student number can be corrected without touching child rows |
 | Unique constraints | `users.student_no`, `users.email`, `favorites(user_id, listing_id)`, `match_records(listing_id, request_id)` |
 | Indexes | Every foreign key, plus the columns the search and matching filters use: `listings(status, category, price)`, `buy_requests(status, category)`, `match_records(score)` |
-| Money | `DECIMAL(10,2)` (MOP), never floating point |
+| Money | `DECIMAL(10,2)` (RMB), never floating point |
 | Time | `Instant` / `TIMESTAMP`, UTC in the database, formatted per browser locale in the UI |
 | Deletion | User-triggered listing deletion removes children explicitly; account deletion anonymises instead of dropping rows, so other users' history stays readable |
 
@@ -242,7 +242,7 @@ Keyword similarity is **coverage of the buyer's keywords (0.75) + precision in t
 so a long description must not dilute a good match. Decision D10 in `PROJECT_LOG.md` records the
 reasoning.
 
-Worked example — listing "24 inch monitor HDMI like new, MOP 800" against request
+Worked example — listing "24 inch monitor HDMI like new, ¥800" against request
 "24 inch monitor hdmi", budget 500–900, accepts `GOOD`:
 
 | Term | Value | Contribution |

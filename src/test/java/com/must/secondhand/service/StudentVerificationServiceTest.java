@@ -60,6 +60,19 @@ class StudentVerificationServiceTest {
     }
 
     @Test
+    @DisplayName("Teacher campus addresses use the teacher domain")
+    void teacherNumberBecomesTeacherEmail() {
+        assertThat(service.campusEmailOf(" 1240016186 ", com.must.secondhand.model.enums.UserRole.TEACHER))
+                .isEqualTo("1240016186@teacher.must.edu.mo");
+        assertThat(service.campusEmailOf("1240016186", com.must.secondhand.model.enums.UserRole.STUDENT))
+                .isEqualTo("1240016186@student.must.edu.mo");
+        assertThat(service.normalizeStudentEmail(" Teacher@Teacher.MUST.edu.mo "))
+                .isEqualTo("teacher@teacher.must.edu.mo");
+        assertThatThrownBy(() -> service.normalizeStudentEmail("teacher@not-must.com"))
+                .isInstanceOf(BizException.class);
+    }
+
+    @Test
     @DisplayName("A student number is completed into the campus address")
     void studentNumberBecomesCampusEmail() {
         assertThat(service.campusEmailOf(" 1240016186 "))

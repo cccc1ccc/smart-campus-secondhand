@@ -20,7 +20,7 @@ end to end.
 
 | Area | Current state |
 |---|---|
-| Access | Registration requires a verified `@student.must.edu.mo` mailbox; students type only their student number and the campus address is derived from it |
+| Access | Students and teachers register with a verified campus mailbox (`@student.must.edu.mo` / `@teacher.must.edu.mo`); they type only their number and the address is derived from the chosen role |
 | Registration | Six-digit e-mail code; 10-minute expiry, single use, 5 attempts, 60-second resend cooldown |
 | Core flows | Browse/search, publish, edit/delete, favorites, want-to-buy requests, automatic matching, notifications, profile |
 | Security | Escaped user content, explicit public API allowlist, disabled H2 console, CSP/HSTS, secure session cookie in online profiles |
@@ -119,8 +119,8 @@ The project uses straightforward **rule-based** processing rather than complex A
 
 ### 3.1 Typical Use Scenario
 
-Student A lists a used monitor at **MOP 800** under Electronics. Student B has posted a
-want-to-buy request for a monitor with a budget of **MOP 600-900**. The system compares the
+Student A lists a used monitor at **¥800** under Electronics. Student B has posted a
+want-to-buy request for a monitor with a budget of **¥600-900**. The system compares the
 two records, marks them as a potential match, and notifies Student B. If both agree to
 trade, the item status moves from Available → Reserved → Sold.
 
@@ -371,7 +371,7 @@ every sub-score so the result stays explainable.
 ### 11.8 Tests
 
 `mvnw.cmd clean test` runs 78 JUnit 5 tests: text tokenisation and weighting, matching gates and
-boundaries, registration/login lockout, MUST student e-mail verification, match creation/reopen/close,
+boundaries, registration/login lockout, student and teacher e-mail verification, match creation/reopen/close,
 seller notices when a request closes, scheduled matching, API authorization, browser security headers,
 notification read counts, request grouping and score ordering. All pass.
 

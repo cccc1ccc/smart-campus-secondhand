@@ -2,6 +2,7 @@ package com.must.secondhand.service;
 
 import com.must.secondhand.common.BizException;
 import com.must.secondhand.model.entity.EmailVerification;
+import com.must.secondhand.model.enums.UserRole;
 import com.must.secondhand.repository.EmailVerificationRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +26,7 @@ import java.util.Optional;
 public class StudentVerificationService {
 
     public static final String MUST_STUDENT_DOMAIN = "@student.must.edu.mo";
+    public static final String MUST_TEACHER_DOMAIN = "@teacher.must.edu.mo";
     private static final Logger log = LoggerFactory.getLogger(StudentVerificationService.class);
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -58,22 +60,36 @@ public class StudentVerificationService {
      * of truth, so a tampered form cannot hand a student someone else's mailbox.
      */
     public String campusEmailOf(String studentNo) {
+        return campusEmailOf(studentNo, UserRole.STUDENT);
+    }
+
+    /**
+     * Builds the campus address for the chosen role: {@code 1240016186} becomes
+     * {@code 1240016186@student.must.edu.mo} for a student and
+     * {@code 1240016186@teacher.must.edu.mo} for a teacher. The number is the single
+     * source of truth, so a tampered form cannot hand someone another mailbox.
+     */
+    public String campusEmailOf(String studentNo, UserRole role) {
         String digits = studentNo == null ? "" : studentNo.trim();
         if (!digits.matches("[0-9]{6,20}")) {
             throw new BizException("Student number must be 6-20 digits");
         }
-        return digits + MUST_STUDENT_DOMAIN;
+        return digits + (role == UserRole.TEACHER ? MUST_TEACHER_DOMAIN : MUST_STUDENT_DOMAIN);
     }
 
+    /** Accepts either campus domain so student and teacher accounts both verify. */
     public String normalizeStudentEmail(String rawEmail) {
         String email = rawEmail == null ? "" : rawEmail.trim().toLowerCase(Locale.ROOT);
         int at = email.lastIndexOf('@');
-        if (at <= 0 || !email.substring(at).equals(MUST_STUDENT_DOMAIN) || email.length() > 120) {
-            throw new BizException("Use your MUST student e-mail ending in " + MUST_STUDENT_DOMAIN);
+        String domain = at <= 0 ? "" : email.substring(at);
+        if (at <= 0 || !(domain.equals(MUST_STUDENT_DOMAIN) || domain.equals(MUST_TEACHER_DOMAIN))
+                || email.length() > 120) {
+            throw new BizException("Use your MUST campus e-mail ending in "
+                    + MUST_STUDENT_DOMAIN + " or " + MUST_TEACHER_DOMAIN);
         }
         String localPart = email.substring(0, at);
         if (!localPart.matches("[a-z0-9._%+-]{1,64}")) {
-            throw new BizException("MUST student e-mail format is invalid");
+            throw new BizException("MUST campus e-mail format is invalid");
         }
         return email;
     }

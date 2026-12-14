@@ -46,14 +46,16 @@ class AuthServiceTest {
         authService = new AuthService(userRepository, passwordEncoder, verificationService);
         lenient().when(verificationService.normalizeStudentEmail(anyString()))
                 .thenAnswer(invocation -> invocation.getArgument(0).toString().trim().toLowerCase());
-        lenient().when(verificationService.campusEmailOf(anyString()))
+        lenient().when(verificationService.campusEmailOf(anyString(), any()))
                 .thenAnswer(invocation -> invocation.getArgument(0).toString().trim()
-                        + StudentVerificationService.MUST_STUDENT_DOMAIN);
+                        + (invocation.getArgument(1) == com.must.secondhand.model.enums.UserRole.TEACHER
+                        ? StudentVerificationService.MUST_TEACHER_DOMAIN
+                        : StudentVerificationService.MUST_STUDENT_DOMAIN));
     }
 
     private RegisterForm registerForm() {
         return new RegisterForm(" Alice ", " 12400001 ", " Alice@Student.MUST.edu.mo ",
-                "123456", "Secret123", "Secret123");
+                "123456", "Secret123", "Secret123", com.must.secondhand.model.enums.UserRole.STUDENT);
     }
 
     private User user() {
@@ -66,7 +68,7 @@ class AuthServiceTest {
     @DisplayName("Registration rejects different passwords before any lookup")
     void registerRejectsPasswordMismatch() {
         RegisterForm form = new RegisterForm("Alice", "12400001", "alice@student.must.edu.mo",
-                "123456", "Secret123", "Secret124");
+                "123456", "Secret123", "Secret124", com.must.secondhand.model.enums.UserRole.STUDENT);
 
         assertThatThrownBy(() -> authService.register(form))
                 .isInstanceOfSatisfying(BizException.class, ex -> {
@@ -134,6 +136,25 @@ class AuthServiceTest {
         verify(userRepository).existsByEmailIgnoreCase("12400001@student.must.edu.mo");
         verify(verificationService).verifyAndConsume("12400001@student.must.edu.mo", "123456");
         verify(passwordEncoder).encode("Secret123");
+    }
+
+    @Test
+    @DisplayName("Teacher registration stores the teacher role and domain")
+    void registerAsTeacherUsesTeacherDomain() {
+        RegisterForm form = new RegisterForm(" Prof ", " 12400099 ",
+                "12400099@teacher.must.edu.mo", "123456", "Secret123", "Secret123",
+                com.must.secondhand.model.enums.UserRole.TEACHER);
+        when(passwordEncoder.encode("Secret123")).thenReturn("encoded-hash");
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        authService.register(form);
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        User saved = captor.getValue();
+        assertThat(saved.getEmail()).isEqualTo("12400099@teacher.must.edu.mo");
+        assertThat(saved.getRole()).isEqualTo(com.must.secondhand.model.enums.UserRole.TEACHER);
+        verify(verificationService).verifyAndConsume("12400099@teacher.must.edu.mo", "123456");
     }
 
     @Test

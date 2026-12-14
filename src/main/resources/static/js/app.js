@@ -69,7 +69,7 @@ const tEsc = (key, params) => t(key, Object.fromEntries(
     Object.entries(params || {}).map(([name, value]) => [name, esc(value)])
 ));
 
-const money = (value) => 'MOP ' + Number(value || 0).toFixed(2);
+const money = (value) => '¥' + Number(value || 0).toFixed(2);
 
 const statusLabel = (status) => t('state.' + status);
 const categoryLabel = (value) => t('cat.' + value);
@@ -455,14 +455,14 @@ async function homeView() {
                 <div class="field">
                     <label for="f-min">${t('filter.minPrice')}</label>
                     <div class="input-wrap">
-                        <span class="input-prefix">MOP</span>
+                        <span class="input-prefix">¥</span>
                         <input class="has-prefix" id="f-min" type="number" min="0" step="1" placeholder="${t('filter.zero')}" value="${esc(filters.min)}">
                     </div>
                 </div>
                 <div class="field">
                     <label for="f-max">${t('filter.maxPrice')}</label>
                     <div class="input-wrap">
-                        <span class="input-prefix">MOP</span>
+                        <span class="input-prefix">¥</span>
                         <input class="has-prefix" id="f-max" type="number" min="0" step="1" placeholder="${t('filter.anyPrice')}" value="${esc(filters.max)}">
                     </div>
                 </div>
@@ -818,7 +818,7 @@ async function publishView(editId) {
                 <div class="field">
                     <label for="l-price">${t('form.price')}</label>
                     <div class="input-wrap">
-                        <span class="input-prefix">MOP</span>
+                        <span class="input-prefix">¥</span>
                         <input class="has-prefix" id="l-price" type="number" min="0.01" step="0.01" required value="${existing ? existing.price : ''}">
                     </div>
                 </div>
@@ -1061,14 +1061,14 @@ async function requestsView() {
                     <div class="field">
                         <label for="r-min">${t('req.minBudget')}</label>
                         <div class="input-wrap">
-                            <span class="input-prefix">MOP</span>
+                            <span class="input-prefix">¥</span>
                             <input class="has-prefix" id="r-min" type="number" min="0.01" step="0.01" required>
                         </div>
                     </div>
                     <div class="field">
                         <label for="r-max">${t('req.maxBudget')}</label>
                         <div class="input-wrap">
-                            <span class="input-prefix">MOP</span>
+                            <span class="input-prefix">¥</span>
                             <input class="has-prefix" id="r-max" type="number" min="0.01" step="0.01" required>
                         </div>
                     </div>
@@ -1549,6 +1549,17 @@ function registerView() {
                 <p style="color:var(--text-soft);font-size:13.5px;margin-bottom:18px">${t('register.subtitle')}</p>
                 <form id="register-form">
                     <div class="field">
+                        <span class="field-label">${t('reg.role')}</span>
+                        <div class="role-switch" id="reg-role" role="group" aria-label="${t('reg.role')}">
+                            <button type="button" class="role-option active" data-role="STUDENT">
+                                ${ICONS.user(15)}<span>${t('reg.roleStudent')}</span>
+                            </button>
+                            <button type="button" class="role-option" data-role="TEACHER">
+                                ${ICONS.user(15)}<span>${t('reg.roleTeacher')}</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="field">
                         <label for="reg-name">${t('reg.name')}</label>
                         <input id="reg-name" maxlength="60" required>
                     </div>
@@ -1595,13 +1606,26 @@ function registerView() {
 
     const noInput = document.getElementById('reg-no');
     const noPreview = document.getElementById('reg-email-preview');
-    const STUDENT_SUFFIX = '@student.must.edu.mo';
-    // The campus address is derived from the student number, so nobody types a domain by hand.
-    const campusEmail = () => noInput.value.trim() + STUDENT_SUFFIX;
+    const roleGroup = document.getElementById('reg-role');
+    // Each role owns a campus domain; the number plus the chosen suffix is the address.
+    const DOMAINS = { STUDENT: '@student.must.edu.mo', TEACHER: '@teacher.must.edu.mo' };
+    let role = 'STUDENT';
+    const campusEmail = () => noInput.value.trim() + DOMAINS[role];
     const studentNoValid = () => /^[0-9]{6,20}$/.test(noInput.value.trim());
     const syncPreview = () => {
         noPreview.textContent = campusEmail();
     };
+    roleGroup.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-role]');
+        if (!button) {
+            return;
+        }
+        role = button.dataset.role;
+        roleGroup.querySelectorAll('[data-role]').forEach((item) => {
+            item.classList.toggle('active', item === button);
+        });
+        syncPreview();
+    });
     noInput.addEventListener('input', () => {
         noInput.value = noInput.value.replace(/[^0-9]/g, '');
         syncPreview();
@@ -1639,7 +1663,8 @@ function registerView() {
                     email: campusEmail(),
                     verificationCode: document.getElementById('reg-code').value.trim(),
                     password: document.getElementById('reg-password').value,
-                    confirmPassword: document.getElementById('reg-confirm').value
+                    confirmPassword: document.getElementById('reg-confirm').value,
+                    role
                 }
             });
             state.user = result.data;
