@@ -1493,7 +1493,9 @@ function loginView() {
                 <form id="login-form">
                     <div class="field">
                         <label for="login-id">${t('login.identifier')}</label>
-                        <input id="login-id" required autocomplete="username">
+                        <input id="login-id" inputmode="numeric" pattern="[0-9]{6,20}" maxlength="20"
+                               placeholder="1240016186" autocomplete="username" required>
+                        <p class="hint" style="margin:2px 0 0">${t('login.identifierHint')}</p>
                     </div>
                     <div class="field">
                         <label for="login-password">${t('login.password')}</label>
@@ -1513,6 +1515,11 @@ function loginView() {
         </div>`;
 
     bindPasswordToggles(view);
+
+    const idInput = document.getElementById('login-id');
+    idInput.addEventListener('input', () => {
+        idInput.value = idInput.value.replace(/[^0-9]/g, '');
+    });
 
     // The demo account differs per environment (full seed locally, photo seed when hosted).
     const loadDemo = async () => {
