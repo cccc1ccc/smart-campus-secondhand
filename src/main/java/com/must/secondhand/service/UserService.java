@@ -32,6 +32,7 @@ public class UserService {
     private final NotificationRepository notificationRepository;
     private final ListingStatusHistoryRepository statusHistoryRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AdminAccess adminAccess;
 
     public UserService(UserRepository userRepository,
                        ListingRepository listingRepository,
@@ -40,7 +41,8 @@ public class UserService {
                        MatchRecordRepository matchRecordRepository,
                        NotificationRepository notificationRepository,
                        ListingStatusHistoryRepository statusHistoryRepository,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder,
+                       AdminAccess adminAccess) {
         this.userRepository = userRepository;
         this.listingRepository = listingRepository;
         this.buyRequestRepository = buyRequestRepository;
@@ -49,6 +51,7 @@ public class UserService {
         this.notificationRepository = notificationRepository;
         this.statusHistoryRepository = statusHistoryRepository;
         this.passwordEncoder = passwordEncoder;
+        this.adminAccess = adminAccess;
     }
 
     @Transactional(readOnly = true)
@@ -58,7 +61,8 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public UserView profile(Long userId) {
-        return UserView.of(requireUser(userId));
+        User user = requireUser(userId);
+        return UserView.of(user, adminAccess.isAdmin(user));
     }
 
     @Transactional
@@ -66,7 +70,8 @@ public class UserService {
         User user = requireUser(userId);
         user.setName(form.name().trim());
         user.setContact(form.contact() == null ? null : form.contact().trim());
-        return UserView.of(userRepository.save(user));
+        User saved = userRepository.save(user);
+        return UserView.of(saved, adminAccess.isAdmin(saved));
     }
 
     @Transactional

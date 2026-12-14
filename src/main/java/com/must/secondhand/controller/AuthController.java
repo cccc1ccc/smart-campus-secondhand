@@ -8,6 +8,7 @@ import com.must.secondhand.dto.RegisterForm;
 import com.must.secondhand.dto.UserView;
 import com.must.secondhand.dto.VerificationCodeRequest;
 import com.must.secondhand.model.entity.User;
+import com.must.secondhand.service.AdminAccess;
 import com.must.secondhand.service.AuthService;
 import com.must.secondhand.service.StudentVerificationService;
 import com.must.secondhand.service.UserService;
@@ -28,12 +29,14 @@ public class AuthController {
     private final AuthService authService;
     private final UserService userService;
     private final StudentVerificationService verificationService;
+    private final AdminAccess adminAccess;
 
     public AuthController(AuthService authService, UserService userService,
-                          StudentVerificationService verificationService) {
+                          StudentVerificationService verificationService, AdminAccess adminAccess) {
         this.authService = authService;
         this.userService = userService;
         this.verificationService = verificationService;
+        this.adminAccess = adminAccess;
     }
 
     @PostMapping("/verification-code")
@@ -46,14 +49,14 @@ public class AuthController {
     public ApiResponse<UserView> register(@Valid @RequestBody RegisterForm form, HttpServletRequest request) {
         User user = authService.register(form);
         startSession(request, user);
-        return ApiResponse.ok("Welcome to the campus marketplace", UserView.of(user));
+        return ApiResponse.ok("Welcome to the campus marketplace", UserView.of(user, adminAccess.isAdmin(user)));
     }
 
     @PostMapping("/login")
     public ApiResponse<UserView> login(@Valid @RequestBody LoginForm form, HttpServletRequest request) {
         User user = authService.login(form);
         startSession(request, user);
-        return ApiResponse.ok("Logged in", UserView.of(user));
+        return ApiResponse.ok("Logged in", UserView.of(user, adminAccess.isAdmin(user)));
     }
 
     @PostMapping("/logout")

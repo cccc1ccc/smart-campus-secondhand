@@ -60,4 +60,9 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Modifying
     @Query("delete from Notification n where n.user.id = :userId")
     int deleteByUserId(@Param("userId") Long userId);
+
+    /** Admin moderation: a deleted listing must not leave dead notification links. */
+    @Modifying
+    @Query("delete from Notification n where n.listingId = :listingId")
+    int deleteByListingId(@Param("listingId") Long listingId);
 }

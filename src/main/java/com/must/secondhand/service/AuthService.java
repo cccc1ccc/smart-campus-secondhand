@@ -4,6 +4,7 @@ import com.must.secondhand.common.BizException;
 import com.must.secondhand.dto.LoginForm;
 import com.must.secondhand.dto.RegisterForm;
 import com.must.secondhand.model.entity.User;
+import com.must.secondhand.model.enums.UserRole;
 import com.must.secondhand.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -47,7 +48,8 @@ public class AuthService {
         verificationService.verifyAndConsume(email, form.verificationCode());
         User user = new User(form.name().trim(), form.studentNo().trim(), email,
                 passwordEncoder.encode(form.password()));
-        user.setRole(form.roleOrDefault());
+        // Registration only offers Student or Teacher; admin rights come from the configured list.
+        user.setRole(form.roleOrDefault() == UserRole.TEACHER ? UserRole.TEACHER : UserRole.STUDENT);
         user.setCreatedAt(Instant.now());
         return userRepository.save(user);
     }
@@ -81,6 +83,11 @@ public class AuthService {
             }
             userRepository.save(user);
             throw BizException.unauthorized("Invalid credential");
+        }
+
+        if (user.isBanned()) {
+            String reason = user.getBannedReason() == null ? "" : " Reason: " + user.getBannedReason();
+            throw new BizException(HttpStatus.FORBIDDEN, "This account has been banned." + reason);
         }
 
         user.setFailedAttempts(0);

@@ -219,6 +219,9 @@ function renderChrome() {
                 <a href="#/profile">${ICONS.user(15)} ${t('menu.profile')}</a>
                 <a href="#/my-listings">${ICONS.box(15)} ${t('menu.myListings')}</a>
                 <a href="#/requests">${ICONS.note(15)} ${t('menu.myRequests')}</a>
+                ${state.user.admin
+                    ? `<a href="#/admin">${ICONS.lock(15)} ${t('menu.admin')}</a>`
+                    : ''}
                 <div class="divider"></div>
                 <button type="button" id="logout-btn">${ICONS.logout(15)} ${t('menu.logout')}</button>
             </div>`;
@@ -349,6 +352,7 @@ const ROUTES = [
     { pattern: /^\/favorites$/, page: 'favorites', view: favoritesView },
     { pattern: /^\/notifications$/, page: 'notifications', view: notificationsView },
     { pattern: /^\/profile$/, page: 'profile', view: profileView },
+    { pattern: /^\/admin$/, page: 'admin', view: adminView },
     { pattern: /^\/login$/, page: 'login', view: loginView },
     { pattern: /^\/register$/, page: 'register', view: registerView }
 ];
@@ -962,7 +966,7 @@ async function myListingsView() {
             <div class="stat-card"><span>${t('my.statSold')}</span><strong style="color:var(--text-soft)">${soldCount}</strong></div>
             <div class="stat-card"><span>${t('my.statFavorites')}</span><strong style="color:var(--rose)">${favTotal}</strong></div>
         </div>
-        <div class="card table-wrap" style="padding:0;overflow:hidden">
+        <div class="card table-wrap" style="padding:0;overflow-x:auto">
             <table>
                 <thead><tr>
                     <th>${t('my.item')}</th><th>${t('my.price')}</th><th>${t('my.status')}</th>
@@ -1676,6 +1680,159 @@ function registerView() {
             toast(error.message, true);
         }
     });
+}
+
+/* ------------------------------------------------------------------ admin */
+
+async function adminView() {
+    const view = document.getElementById('view');
+    if (!state.user || !state.user.admin) {
+        view.innerHTML = `<div class="empty"><div class="empty-icon">${ICONS.lock(26)}</div>
+            <h2>${t('admin.deniedTitle')}</h2><p>${t('admin.deniedHint')}</p></div>`;
+        return;
+    }
+    view.innerHTML = `
+        <div class="page-head"><div><h1>${t('admin.title')}</h1><p>${t('admin.subtitle')}</p></div></div>
+        <div class="chips" id="admin-tabs">
+            <button class="chip on" type="button" data-tab="listings">${t('admin.tabListings')}</button>
+            <button class="chip" type="button" data-tab="users">${t('admin.tabUsers')}</button>
+        </div>
+        <div id="admin-body"></div>`;
+    const body = document.getElementById('admin-body');
+    const tabs = document.getElementById('admin-tabs');
+
+    const renderListings = async () => {
+        body.innerHTML = `<div class="card" style="padding:18px">${t('admin.loading')}</div>`;
+        const page = (await api('/admin/listings?size=100')).data;
+        if (!page.items.length) {
+            body.innerHTML = `<div class="empty"><p>${t('admin.emptyListings')}</p></div>`;
+            return;
+        }
+        body.innerHTML = `
+            <div class="card table-wrap" style="padding:0;overflow-x:auto">
+                <table class="admin-table">
+                    <thead><tr>
+                        <th>${t('my.item')}</th><th>${t('my.price')}</th>
+                        <th class="col-hide-sm">${t('admin.seller')}</th>
+                        <th>${t('my.status')}</th>
+                        <th class="col-hide-sm">${t('my.published')}</th>
+                        <th>${t('admin.actions')}</th>
+                    </tr></thead>
+                    <tbody>${page.items.map((l) => `
+                        <tr>
+                            <td><div class="row" style="gap:10px;flex-wrap:nowrap">
+                                <div class="table-thumb thumb" data-cat="${esc(l.category)}">
+                                    ${l.photoUrl
+                                        ? `<img src="${esc(l.photoUrl)}" alt="" data-fallback-cat="${esc(l.category)}" data-fallback-size="18">`
+                                        : categorySvg(l.category, 18)}
+                                </div>
+                                <div style="min-width:0">
+                                    <a href="#/listing/${l.id}" style="font-weight:600;color:var(--text)">${esc(l.title)}</a>
+                                    <div class="listing-meta">${esc(categoryLabel(l.category))} · ${esc(conditionLabel(l.condition))}</div>
+                                </div>
+                            </div></td>
+                            <td style="font-weight:700;color:var(--accent-dark);white-space:nowrap">${money(l.price)}</td>
+                            <td class="col-hide-sm" style="white-space:nowrap">${esc(l.sellerName || '')}</td>
+                            <td><span class="badge-pill status-${l.status}">${statusLabel(l.status)}</span></td>
+                            <td class="col-hide-sm" style="color:var(--text-faint);font-size:13px;white-space:nowrap">${dayStr(l.createdAt)}</td>
+                            <td><button class="btn btn-sm btn-danger" data-admin-delete="${l.id}">${t('admin.delete')}</button></td>
+                        </tr>`).join('')}</tbody>
+                </table>
+            </div>`;
+        attachThumbFallbacks(body);
+        body.querySelectorAll('[data-admin-delete]').forEach((button) => {
+            button.addEventListener('click', async () => {
+                if (!window.confirm(t('admin.confirmDelete'))) {
+                    return;
+                }
+                try {
+                    await api('/admin/listings/' + button.dataset.adminDelete, { method: 'DELETE' });
+                    toast(t('admin.deleted'));
+                    await renderListings();
+                } catch (error) {
+                    toast(error.message, true);
+                }
+            });
+        });
+    };
+
+    const renderUsers = async () => {
+        body.innerHTML = `<div class="card" style="padding:18px">${t('admin.loading')}</div>`;
+        const users = (await api('/admin/users')).data;
+        if (!users.length) {
+            body.innerHTML = `<div class="empty"><p>${t('admin.emptyUsers')}</p></div>`;
+            return;
+        }
+        body.innerHTML = `
+            <div class="card table-wrap" style="padding:0;overflow-x:auto">
+                <table class="admin-table">
+                    <thead><tr>
+                        <th>${t('admin.user')}</th><th>${t('admin.number')}</th>
+                        <th class="col-hide-sm">${t('admin.email')}</th>
+                        <th class="col-hide-sm">${t('admin.role')}</th>
+                        <th>${t('my.status')}</th><th>${t('admin.actions')}</th>
+                    </tr></thead>
+                    <tbody>${users.map((u) => `
+                        <tr>
+                            <td style="font-weight:600">${esc(u.name)}</td>
+                            <td style="white-space:nowrap">${esc(u.studentNo)}</td>
+                            <td class="col-hide-sm" style="font-size:13px">${esc(u.email)}</td>
+                            <td class="col-hide-sm">${esc(u.roleLabel)}</td>
+                            <td>${u.banned
+                                ? `<span class="badge-pill status-SOLD">${t('admin.banned')}</span>`
+                                : `<span class="badge-pill status-AVAILABLE">${t('admin.active')}</span>`}</td>
+                            <td>${u.admin
+                                ? `<span style="color:var(--text-faint);font-size:13px">${t('admin.protected')}</span>`
+                                : (u.banned
+                                    ? `<button class="btn btn-sm" data-admin-unban="${u.id}">${t('admin.unban')}</button>`
+                                    : `<button class="btn btn-sm btn-danger" data-admin-ban="${u.id}">${t('admin.ban')}</button>`)}</td>
+                        </tr>`).join('')}</tbody>
+                </table>
+            </div>`;
+        body.querySelectorAll('[data-admin-ban]').forEach((button) => {
+            button.addEventListener('click', async () => {
+                const reason = window.prompt(t('admin.banPrompt'), '') || '';
+                try {
+                    await api('/admin/users/' + button.dataset.adminBan + '/ban',
+                        { method: 'POST', body: { banned: true, reason } });
+                    toast(t('admin.userBanned'));
+                    await renderUsers();
+                } catch (error) {
+                    toast(error.message, true);
+                }
+            });
+        });
+        body.querySelectorAll('[data-admin-unban]').forEach((button) => {
+            button.addEventListener('click', async () => {
+                try {
+                    await api('/admin/users/' + button.dataset.adminUnban + '/ban',
+                        { method: 'POST', body: { banned: false } });
+                    toast(t('admin.userUnbanned'));
+                    await renderUsers();
+                } catch (error) {
+                    toast(error.message, true);
+                }
+            });
+        });
+    };
+
+    const switchTab = async (tab) => {
+        tabs.querySelectorAll('[data-tab]').forEach((button) => {
+            button.classList.toggle('on', button.dataset.tab === tab);
+        });
+        try {
+            await (tab === 'users' ? renderUsers() : renderListings());
+        } catch (error) {
+            body.innerHTML = `<div class="empty"><p>${esc(error.message)}</p></div>`;
+        }
+    };
+    tabs.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-tab]');
+        if (button) {
+            switchTab(button.dataset.tab);
+        }
+    });
+    await switchTab('listings');
 }
 
 /* -------------------------------------------------------------------- boot */

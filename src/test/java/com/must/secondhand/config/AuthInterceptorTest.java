@@ -2,22 +2,38 @@ package com.must.secondhand.config;
 
 import com.must.secondhand.common.BizException;
 import com.must.secondhand.common.SessionKeys;
+import com.must.secondhand.model.entity.User;
+import com.must.secondhand.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
+import java.util.Optional;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 class AuthInterceptorTest {
+
+    @Mock
+    private UserRepository userRepository;
 
     private AuthInterceptor interceptor;
 
     @BeforeEach
     void setUp() {
-        interceptor = new AuthInterceptor();
+        interceptor = new AuthInterceptor(userRepository);
+        User active = new User("Active", "12400001", "active@student.must.edu.mo", "hash");
+        active.setId(7L);
+        lenient().when(userRepository.findById(7L)).thenReturn(Optional.of(active));
     }
 
     private MockHttpServletRequest request(String method, String uri) {

@@ -40,6 +40,23 @@ end to end.
 - Accounts are protected by BCrypt hashes and a five-attempt, ten-minute lockout.
 - The interface switches between English and Simplified Chinese.
 
+### Administration
+
+Moderators are **not** a stored role: a comma-separated allow-list of student numbers in
+`app.admin.student-numbers` (environment variable `ADMIN_STUDENT_NUMBERS`) decides who is an
+administrator, so access is granted or revoked without touching the database and takes effect on the
+next request. There is no default admin — an empty list means nobody can moderate.
+
+A configured account sees **Admin console** in the account menu with two tables:
+
+- **Listings** — delete any listing (favorites, matches, status history and notifications are removed
+  with it). Owners keep their own delete on *My listings*.
+- **Users** — ban or unban an account with an optional reason. A banned account cannot log in, and an
+  existing session is rejected on its next API call. Administrator and own accounts are protected.
+
+Endpoints: `GET /api/admin/listings`, `DELETE /api/admin/listings/{id}`, `GET /api/admin/users`,
+`POST /api/admin/users/{id}/ban`. All return 403 for a caller whose number is not on the list.
+
 ### Quality snapshot
 
 | Check | Result |

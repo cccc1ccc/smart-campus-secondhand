@@ -3,6 +3,8 @@ package com.must.secondhand.repository;
 import com.must.secondhand.model.entity.Listing;
 import com.must.secondhand.model.enums.Category;
 import com.must.secondhand.model.enums.ListingStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -25,6 +27,9 @@ public interface ListingRepository extends JpaRepository<Listing, Long>, JpaSpec
     List<Listing> findByStatus(ListingStatus status);
 
     List<Listing> findByStatusAndCategory(ListingStatus status, Category category);
+
+    /** Admin moderation table: newest first, optional title filter. */
+    Page<Listing> findByTitleContainingIgnoreCase(String title, Pageable pageable);
 
     /** Light projection used by the matching engine to avoid N+1 lazy loading. */
     @Query("select l from Listing l join fetch l.seller where l.status = :status")

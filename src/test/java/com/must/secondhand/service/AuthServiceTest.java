@@ -316,4 +316,22 @@ class AuthServiceTest {
                 });
         verifyNoInteractions(passwordEncoder);
     }
+
+    @Test
+    @DisplayName("A banned account cannot log in and sees the reason")
+    void bannedUserCannotLogIn() {
+        User user = user();
+        user.setBanned(true);
+        user.setBannedReason("spam");
+        when(userRepository.findByStudentNo("12400001")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("Secret123", "hash")).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.login(new LoginForm("12400001", "Secret123")))
+                .isInstanceOfSatisfying(BizException.class, ex -> {
+                    assertThat(ex.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
+                    assertThat(ex.getMessage()).contains("banned").contains("spam");
+                });
+        verify(userRepository, never()).save(any());
+    }
+
 }

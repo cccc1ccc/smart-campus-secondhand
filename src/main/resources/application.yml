@@ -45,6 +45,10 @@ app:
   seed:
     enabled: true
     listings: 5000
+  admin:
+    # Comma-separated student numbers that are administrators. Empty means nobody is admin.
+    # Set ADMIN_STUDENT_NUMBERS in the hosting environment to grant moderation rights.
+    student-numbers: ${ADMIN_STUDENT_NUMBERS:}
 
 logging:
   level:

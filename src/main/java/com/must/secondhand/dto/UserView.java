@@ -14,12 +14,13 @@ public record UserView(
         String contact,
         UserRole role,
         String roleLabel,
+        boolean admin,
         Instant createdAt
 ) {
 
-    public static UserView of(User user) {
+    public static UserView of(User user, boolean admin) {
         UserRole role = user.getRole();
         return new UserView(user.getId(), user.getName(), user.getStudentNo(), user.getEmail(),
-                user.getContact(), role, role.getLabel(), user.getCreatedAt());
+                user.getContact(), role, role.getLabel(), admin, user.getCreatedAt());
     }
 }

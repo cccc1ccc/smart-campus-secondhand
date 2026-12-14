@@ -47,6 +47,19 @@ public class User {
     @Column(name = "locked_until")
     private Instant lockedUntil;
 
+    /**
+     * Set by an admin: a banned account cannot log in and loses access immediately.
+     * Nullable so the column can be added to a populated table; null reads as not banned.
+     */
+    @Column
+    private Boolean banned;
+
+    @Column(name = "banned_reason", length = 200)
+    private String bannedReason;
+
+    @Column(name = "banned_at")
+    private Instant bannedAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -130,6 +143,30 @@ public class User {
 
     public void setLockedUntil(Instant lockedUntil) {
         this.lockedUntil = lockedUntil;
+    }
+
+    public boolean isBanned() {
+        return Boolean.TRUE.equals(banned);
+    }
+
+    public void setBanned(boolean banned) {
+        this.banned = banned;
+    }
+
+    public String getBannedReason() {
+        return bannedReason;
+    }
+
+    public void setBannedReason(String bannedReason) {
+        this.bannedReason = bannedReason;
+    }
+
+    public Instant getBannedAt() {
+        return bannedAt;
+    }
+
+    public void setBannedAt(Instant bannedAt) {
+        this.bannedAt = bannedAt;
     }
 
     public Instant getCreatedAt() {
