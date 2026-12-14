@@ -1,0 +1,60 @@
+Campus Loop — third-party notices
+=================================
+
+This product includes software and assets developed by third parties. The notices below are provided
+for attribution and licence compliance when the application is distributed (source or container
+image). The project's own code is licensed under the MIT License; see LICENSE.
+
+Runtime dependencies (managed by Maven, see pom.xml)
+----------------------------------------------------
+
+Spring Boot, Spring Framework, Spring Security Crypto, Jackson, Apache Tomcat
+    Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+
+Hibernate ORM
+    GNU Lesser General Public License 2.1 — https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+
+H2 Database Engine
+    Mozilla Public License 2.0 / Eclipse Public License 1.0
+    https://www.mozilla.org/en-US/MPL/2.0/
+
+MySQL Connector/J
+    GNU General Public License v2 with the FOSS exception
+    https://oss.oracle.com/licenses/universal-foss-exception/
+    The FOSS exception applies to this MIT-licensed project. A closed-source redistribution would
+    require a commercial licence from Oracle.
+
+Jakarta Mail / Jakarta Activation
+    Eclipse Public License 2.0 (or GPL 2.0 with the Classpath Exception)
+    https://www.eclipse.org/legal/epl-2.0/
+
+Test scope only: JUnit 5, Mockito, AssertJ, Spring Boot Test
+    Eclipse Public License 2.0 / Apache License 2.0
+
+Icons
+-----
+
+All interface icons are inline SVG paths authored inside this repository
+(src/main/resources/static/js/app.js). No icon font or icon CDN is loaded, so the icons are covered
+by the project's MIT licence and no third-party notice is required. If any path is later replaced by
+an icon from an MIT-licensed set (for example Feather), that set's notice must be added here.
+
+Demo photographs
+----------------
+
+The six placeholder images under src/main/resources/static/img/ (listing-0, listing-60, listing-180,
+listing-201, listing-250, listing-366) were downloaded from Lorem Picsum (https://picsum.photos),
+which serves photographs from Unsplash. They are used under the Unsplash License
+(https://unsplash.com/license), which permits free use, including commercial use, without attribution,
+but does not permit selling unmodified copies, compiling the photographs to replicate an image
+service, or implying that the photographers or depicted brands endorse this product.
+
+These images are demonstration placeholders only. Listings published by real users must use
+photographs the seller owns or is licensed to use. Trademarks and product names that appear in demo
+listing titles (MacBook, Logitech, Sony, Canon, Dell, IKEA, Yonex, Nike, Uniqlo and others) belong to
+their respective owners and are used descriptively, without any claim of affiliation.
+
+Fonts
+-----
+
+The interface uses the operating system's system-font stack; no webfont is bundled or fetched.

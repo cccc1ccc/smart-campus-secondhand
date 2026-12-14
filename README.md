@@ -64,6 +64,28 @@ A configured account sees **Admin console** in the account menu with two tables:
 Endpoints: `GET /api/admin/listings`, `DELETE /api/admin/listings/{id}`, `GET /api/admin/users`,
 `POST /api/admin/users/{id}/ban`. All return 403 for a caller whose number is not on the list.
 
+### Professional, ethical and legal impact
+
+A dedicated assessment ([`docs/ETHICS_LEGAL_IMPACT.md`](docs/ETHICS_LEGAL_IMPACT.md)) inventories the
+decisions that create external impact and rates each on three axes:
+
+| Axis | What is assessed | Example finding |
+|---|---|---|
+| Professional | ACM/IEEE-CS code of ethics, claim accuracy, competence boundaries, disclosure | 87 tests and published performance figures back every quality claim; legal limits are stated rather than implied |
+| Ethical | Data minimisation, fairness of matching, moderation power, autonomy, honesty, inclusion | Matching is deterministic with published weights; a ban must carry a reason, but there is no appeal or audit trail yet |
+| Legal | Macau PDPA (Law 8/2005), cross-border transfer, consumer/marketplace rules, IP and licences | Minimal exposure and erasure are implemented; a privacy notice, processor agreements and a retention schedule are still open |
+
+Concretely implemented: read models never expose student numbers or e-mail addresses, credentials and
+verification codes are stored hashed, codes are rate-limited and single-use, account deletion
+cascades, moderators cannot act on their own or other administrator accounts, and output is escaped
+under a strict CSP. Open items with the highest exposure are the **cross-border transfer basis** for
+Railway/Brevo and the **absence of a moderation audit log**; both are flagged for review before the
+beta is used beyond the course.
+
+Third-party obligations are recorded in [`NOTICE`](NOTICE): Apache-2.0, LGPL-2.1, MPL-2.0/EPL-1.0,
+GPL-2.0-with-FOSS-exception (MySQL Connector/J) and EPL-2.0 dependencies, plus the Unsplash-licensed
+placeholder photographs used by the six demo listings.
+
 ### Quality snapshot
 
 | Check | Result |
