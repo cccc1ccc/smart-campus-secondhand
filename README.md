@@ -26,19 +26,25 @@ end to end.
 | Security | Escaped user content, explicit public API allowlist, disabled H2 console, CSP/HSTS, secure session cookie in online profiles |
 | Persistence | MySQL online; H2 file database for local development |
 | Payments | Intentionally out of scope; the project does not process money |
-| Quality | 78 tests passing |
+| Quality | 87 tests passing |
 | Deployment | Railway (Dockerfile build + managed MySQL + Brevo HTTPS API mail); VPS Docker + Caddy config kept as an alternative |
 | Live URL | **https://smart-campus-secondhand-production.up.railway.app** |
 
 ### Implemented behaviour
 
-- Students can publish listings with category, condition, price, description and optional image URL.
+- Students and teachers publish listings with category, condition, price in **RMB (¥)**, description
+  and an optional photo; each account derives its campus address from the chosen role.
 - Search supports keyword, category, condition, budget range, sorting and pagination.
 - Buyers can post requests; the rule engine matches category, budget, condition and keywords, then
   sends in-system notifications to both sides.
 - Listing state moves through Available, Reserved and Sold with a status history.
-- Accounts are protected by BCrypt hashes and a five-attempt, ten-minute lockout.
-- The interface switches between English and Simplified Chinese.
+- Login uses the **student number only**; accounts are protected by BCrypt hashes and a
+  five-attempt, ten-minute lockout.
+- The interface switches between English and Simplified Chinese and works from 380px phones to
+  desktop, with horizontally scrollable tables and no zoom-on-focus on iOS.
+
+The full release history, from the first proposal to the current online beta, is summarised in
+[`docs/VERSION_HISTORY.md`](docs/VERSION_HISTORY.md).
 
 ### Administration
 
@@ -62,7 +68,7 @@ Endpoints: `GET /api/admin/listings`, `DELETE /api/admin/listings/{id}`, `GET /a
 
 | Check | Result |
 |---|---:|
-| JUnit 5 suite | 78 passed, 0 failed |
+| JUnit 5 suite | 87 passed, 0 failed |
 | Packaging | `mvnw.cmd clean verify` succeeds |
 
 Tests cover the core service and registration paths. Controller, repository and browser-level
@@ -298,8 +304,10 @@ immediately. Set `--app.seed.enabled=false` to start with an empty database.
 ### 11.3 Demo accounts (local default profile only)
 
 These accounts use reserved `example.test` addresses and intentionally fake identities. They are
-for local development and course demonstrations. The online profile disables seed data, so these
-accounts do not exist there.
+for local development and course demonstrations. The online profile disables the full seed, so these
+16 accounts do not exist there; the hosted demo sign-in uses **`9000000000`** (*Campus Loop Demo*,
+password `DemoOnly123!`), the owner of the six photo demo listings. `/api/meta` reports the correct
+pair per environment and the login page's *Fill demo* button uses it.
 
 | Student number | Name | Useful for |
 | --- | --- | --- |
@@ -388,7 +396,7 @@ every sub-score so the result stays explainable.
 
 ### 11.8 Tests
 
-`mvnw.cmd clean test` runs 78 JUnit 5 tests: text tokenisation and weighting, matching gates and
+`mvnw.cmd clean test` runs 87 JUnit 5 tests: text tokenisation and weighting, matching gates and
 boundaries, registration/login lockout, student and teacher e-mail verification, match creation/reopen/close,
 seller notices when a request closes, scheduled matching, API authorization, browser security headers,
 notification read counts, request grouping and score ordering. All pass.
