@@ -31,4 +31,8 @@ public class BizException extends RuntimeException {
     public static BizException unauthorized(String message) {
         return new BizException(HttpStatus.UNAUTHORIZED, message);
     }
+
+    public static BizException tooManyRequests(String message) {
+        return new BizException(HttpStatus.TOO_MANY_REQUESTS, message);
+    }
 }

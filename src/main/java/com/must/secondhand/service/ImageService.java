@@ -32,13 +32,23 @@ public class ImageService {
     private static final Set<String> ALLOWED = Set.of("image/jpeg", "image/png", "image/webp");
 
     private final ListingImageRepository imageRepository;
+    private final int dailyLimit;
 
-    public ImageService(ListingImageRepository imageRepository) {
+    public ImageService(ListingImageRepository imageRepository,
+                        @org.springframework.beans.factory.annotation.Value("${app.uploads.daily-limit:30}")
+                        int dailyLimit) {
         this.imageRepository = imageRepository;
+        this.dailyLimit = dailyLimit;
     }
 
     @Transactional
     public String store(Long uploaderId, MultipartFile file) {
+        long usedToday = imageRepository.countByUploaderIdAndCreatedAtAfter(
+                uploaderId, java.time.Instant.now().minus(java.time.Duration.ofDays(1)));
+        if (usedToday >= dailyLimit) {
+            throw BizException.tooManyRequests(
+                    "Daily upload limit reached (" + dailyLimit + "). Please try again tomorrow.");
+        }
         if (file == null || file.isEmpty()) {
             throw new BizException("Please choose an image file");
         }

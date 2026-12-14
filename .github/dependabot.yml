@@ -1,0 +1,15 @@
+version: 2
+updates:
+  # Keep Spring Boot / test dependencies patched; vulnerabilities surface as GitHub alerts.
+  - package-ecosystem: "maven"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  # The hosted build runs from the repository Dockerfile.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3

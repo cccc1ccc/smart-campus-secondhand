@@ -27,6 +27,7 @@ proposal to the current online beta. The detailed engineering narrative stays in
 | v1.8 | 2026-12-14 | Admin console: delete any listing, ban/unban users; owner as default admin | `0a38352`, `e9c4d1d` |
 | v1.9 | 2026-12-14 | Demo account follows the environment; login by student number only | `b1b709b`, `64ddd5e` |
 | v1.10 | 2026-12-14 | Compliance loop (consent, audit log, time-boxed bans, reversible hiding) and product loop (photo upload, reporting) | `c47f692` |
+| v1.11 | 2026-12-14 | Live defence: per-IP rate limits, JSON-only writes with Origin check, upload quota, security playbook and smoke check | pending |
 
 ## What each release added
 
@@ -108,6 +109,15 @@ backend without losing the v1.4 behaviour; backend contract unchanged.
 - Sellers upload photos directly; the server validates type/size, downscales to 1200 px, re-encodes
   to JPEG (stripping EXIF/GPS) and serves them from `/api/images/{id}`.
 
+### v1.11 — Live defence (2026-12-14)
+- Per-IP rate limits per route (login, codes, registration, uploads, admin, search, writes, reads)
+  with `429` and `Retry-After`.
+- Writes must be JSON and same-origin (`415`/`403`), multipart only for image upload.
+- Daily upload quota per user (default 30) to stop database filling.
+- `docs/SECURITY_HARDENING.md`: edge (Cloudflare WAF), account (MFA), monitoring, backup and an
+  incident-response sequence; `tools/security/smoke-check.sh` re-checks the live deployment.
+- Dependabot for Maven and Docker.
+
 ## Current feature set
 
 | Area | State |
@@ -119,7 +129,7 @@ backend without losing the v1.4 behaviour; backend contract unchanged.
 | Requests | Post, list and close want-to-buy requests |
 | Moderation | Admin console: hide/restore/delete any listing, report queue, ban/unban with a reason and optional duration, audit log of every action |
 | Interface | English / 中文, responsive from 380px to desktop |
-| Security | BCrypt, lockout, deny-by-default API allowlist, CSP/HSTS, secure session cookies online |
+| Security | BCrypt, lockout, deny-by-default API allowlist, CSP/HSTS, per-IP rate limits, JSON-only writes, upload quota, audit log |
 | Quality | 95 JUnit 5 tests, packaging via `mvnw clean verify` |
 
 ## Known limitations / next steps

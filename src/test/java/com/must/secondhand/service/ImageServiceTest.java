@@ -34,7 +34,7 @@ class ImageServiceTest {
 
     @BeforeEach
     void setUp() {
-        imageService = new ImageService(imageRepository);
+        imageService = new ImageService(imageRepository, 30);
     }
 
     private byte[] jpeg(int width, int height) throws IOException {
@@ -62,6 +62,20 @@ class ImageServiceTest {
 
         assertThatThrownBy(() -> imageService.store(7L, file))
                 .isInstanceOf(BizException.class);
+    }
+
+    @Test
+    @DisplayName("A user who used the daily quota is refused with 429")
+    void dailyQuotaIsEnforced() {
+        when(imageRepository.countByUploaderIdAndCreatedAtAfter(any(), any())).thenReturn(30L);
+        MockMultipartFile file = new MockMultipartFile("file", "desk.jpg", "image/jpeg", new byte[]{1, 2, 3});
+
+        assertThatThrownBy(() -> imageService.store(7L, file))
+                .isInstanceOfSatisfying(BizException.class, ex -> {
+                    assertThat(ex.getStatus().value()).isEqualTo(429);
+                    assertThat(ex.getMessage()).contains("Daily upload limit");
+                });
+        verify(imageRepository, never()).save(any());
     }
 
     @Test

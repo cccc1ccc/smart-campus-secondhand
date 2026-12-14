@@ -26,7 +26,7 @@ end to end.
 | Security | Escaped user content, explicit public API allowlist, disabled H2 console, CSP/HSTS, secure session cookie in online profiles |
 | Persistence | MySQL online; H2 file database for local development |
 | Payments | Intentionally out of scope; the project does not process money |
-| Quality | 97 tests passing |
+| Quality | 108 tests passing |
 | Deployment | Railway (Dockerfile build + managed MySQL + Brevo HTTPS API mail); VPS Docker + Caddy config kept as an alternative |
 | Live URL | **https://smart-campus-secondhand-production.up.railway.app** |
 
@@ -99,6 +99,25 @@ Third-party obligations are recorded in [`NOTICE`](NOTICE): Apache-2.0, LGPL-2.1
 GPL-2.0-with-FOSS-exception (MySQL Connector/J) and EPL-2.0 dependencies, plus the Unsplash-licensed
 placeholder photographs used by the six demo listings.
 
+### Live security posture
+
+The public deployment is defended in layers; the runbook with console steps, monitoring and an
+incident-response sequence is [`docs/SECURITY_HARDENING.md`](docs/SECURITY_HARDENING.md).
+
+| Layer | Implemented now | Still an operator task |
+| --- | --- | --- |
+| Edge | Railway TLS, HSTS, strict CSP, no CDN | Cloudflare proxy + WAF + rate rules, hide the origin |
+| Application | Deny-by-default API, JSON-only writes with Origin check, per-IP limits, upload quota, escaped output | Gateway-level limits when scaling past one instance |
+| Accounts | BCrypt, 5-failure lockout, fresh session on login, admin allow-list, timed bans, audit log | MFA for the admin account |
+| Detection | 429/403/401 signals in logs, moderation audit, `/api/meta` health probe | Uptime + error-rate alerts, Dependabot review |
+
+```bash
+BASE_URL=https://smart-campus-secondhand-production.up.railway.app tools/security/smoke-check.sh
+```
+
+The check covers headers, anonymous admin access, CSRF rejection (`415`/`403`), rate limiting (`429`
+with `Retry-After`) and — when `DEMO_ACCOUNT`/`DEMO_PASSWORD` are set — the session cookie flags.
+
 ### Quantitative evaluation
 
 The proposal's numeric targets are measured, not asserted. Both are checked on every build by
@@ -124,7 +143,7 @@ node tools/eval/loadtest-search.mjs                                      # HTTP 
 
 | Check | Result |
 |---|---:|
-| JUnit 5 suite | 97 passed, 0 failed |
+| JUnit 5 suite | 108 passed, 0 failed |
 | Packaging | `mvnw.cmd clean verify` succeeds |
 
 Tests cover the core service and registration paths. Controller, repository and browser-level
@@ -452,7 +471,7 @@ every sub-score so the result stays explainable.
 
 ### 11.8 Tests
 
-`mvnw.cmd clean test` runs 97 JUnit 5 tests: text tokenisation and weighting, matching gates and
+`mvnw.cmd clean test` runs 108 JUnit 5 tests: text tokenisation and weighting, matching gates and
 boundaries, registration/login lockout, student and teacher e-mail verification, match creation/reopen/close,
 seller notices when a request closes, scheduled matching, API authorization, browser security headers,
 notification read counts, request grouping and score ordering. All pass.
