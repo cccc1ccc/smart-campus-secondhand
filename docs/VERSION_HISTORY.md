@@ -7,8 +7,8 @@ proposal to the current online beta. The detailed engineering narrative stays in
 - **Repositories** — personal `cccc1ccc/smart-campus-secondhand`, team
   `MUST-Workspace/D2-team11-project` (both at the same commit)
 - **Live beta** — https://smart-campus-secondhand-production.up.railway.app
-- **Current commit** — `64ddd5e` (2026-12-14)
-- **Commits** — 66 · **Tests** — 87 passing
+- **Release line** — v0.1 (2026-10-08) to v1.9 (2026-12-14), 12 milestones
+- **Tests** — 87 passing
 
 ## Version overview
 
