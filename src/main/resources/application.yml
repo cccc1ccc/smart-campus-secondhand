@@ -49,6 +49,10 @@ app:
     # Comma-separated student numbers that are administrators. Defaults to the project owner's
     # number; ADMIN_STUDENT_NUMBERS in the hosting environment overrides it.
     student-numbers: ${ADMIN_STUDENT_NUMBERS:1240016186}
+  demo:
+    # Filled by the "Fill demo" button; must match an account that exists in this environment.
+    account: ${DEMO_ACCOUNT:9000000001}
+    password: ${DEMO_PASSWORD:DemoOnly123!}
 
 logging:
   level:

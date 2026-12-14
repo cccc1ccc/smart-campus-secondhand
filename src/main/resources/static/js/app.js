@@ -1505,7 +1505,7 @@ function loginView() {
                     <button class="btn btn-primary btn-block" type="submit">${t('login.submit')}</button>
                 </form>
                 <div class="demo-hint">
-                    <span>${t('auth.demoHint')}</span>
+                    <span>${t('auth.demoHint')} <code id="demo-cred">…</code></span>
                     <button class="btn btn-sm" type="button" id="fill-demo">${t('auth.fillDemo')}</button>
                 </div>
                 <p style="margin-top:16px;font-size:13.5px;text-align:center">${t('login.noAccount')} <a href="#/register">${t('common.register')}</a></p>
@@ -1514,9 +1514,26 @@ function loginView() {
 
     bindPasswordToggles(view);
 
-    document.getElementById('fill-demo').addEventListener('click', () => {
-        document.getElementById('login-id').value = '9000000001';
-        document.getElementById('login-password').value = 'DemoOnly123!';
+    // The demo account differs per environment (full seed locally, photo seed when hosted).
+    const loadDemo = async () => {
+        if (!state.meta) {
+            state.meta = (await api('/meta')).data;
+        }
+        const demo = {
+            account: state.meta.demoAccount || '9000000001',
+            password: state.meta.demoPassword || 'DemoOnly123!'
+        };
+        document.getElementById('demo-cred').textContent = demo.account + ' / ' + demo.password;
+        return demo;
+    };
+    loadDemo().catch(() => {
+        document.getElementById('demo-cred').textContent = '—';
+    });
+
+    document.getElementById('fill-demo').addEventListener('click', async () => {
+        const demo = await loadDemo();
+        document.getElementById('login-id').value = demo.account;
+        document.getElementById('login-password').value = demo.password;
     });
 
     document.getElementById('login-form').addEventListener('submit', async (event) => {

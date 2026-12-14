@@ -306,7 +306,7 @@ const I18N = {
         'auth.showPassword': 'Show password',
         'auth.hidePassword': 'Hide password',
         'auth.campusBadge': 'MUST Campus Only · @student / @teacher',
-        'auth.demoHint': 'Demo account: 9000000001 / DemoOnly123!',
+        'auth.demoHint': 'Demo account:',
         'auth.fillDemo': 'Fill demo',
         'nav.sellShort': 'Sell'
     },
@@ -615,7 +615,7 @@ const I18N = {
         'auth.showPassword': '显示密码',
         'auth.hidePassword': '隐藏密码',
         'auth.campusBadge': '仅限澳科大校内 · 学生 / 教师',
-        'auth.demoHint': '演示账号：9000000001 / DemoOnly123!',
+        'auth.demoHint': '演示账号：',
         'auth.fillDemo': '填入演示账号',
         'nav.sellShort': '发布'
     }

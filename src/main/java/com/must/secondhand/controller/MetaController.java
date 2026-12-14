@@ -4,6 +4,7 @@ import com.must.secondhand.common.ApiResponse;
 import com.must.secondhand.model.enums.Category;
 import com.must.secondhand.model.enums.ItemCondition;
 import com.must.secondhand.service.MatchingService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -18,6 +19,16 @@ import java.util.Map;
 public class MetaController {
 
     private record Option(String value, String label) {
+    }
+
+    /** Whichever demo account actually exists in this environment (seed vs. hosted). */
+    private final String demoAccount;
+    private final String demoPassword;
+
+    public MetaController(@Value("${app.demo.account:9000000001}") String demoAccount,
+                          @Value("${app.demo.password:DemoOnly123!}") String demoPassword) {
+        this.demoAccount = demoAccount;
+        this.demoPassword = demoPassword;
     }
 
     @GetMapping
@@ -41,6 +52,8 @@ public class MetaController {
                                 "price", MatchingService.WEIGHT_PRICE,
                                 "condition", MatchingService.WEIGHT_CONDITION),
                         "keywordThreshold", MatchingService.KEYWORD_THRESHOLD,
-                        "scoreThreshold", MatchingService.SCORE_THRESHOLD)));
+                        "scoreThreshold", MatchingService.SCORE_THRESHOLD),
+                "demoAccount", demoAccount,
+                "demoPassword", demoPassword));
     }
 }

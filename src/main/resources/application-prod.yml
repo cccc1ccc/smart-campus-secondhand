@@ -14,6 +14,10 @@ app:
     # Seed the photo demo listings once when the hosted database is still empty.
     # The runner is idempotent: it skips as soon as any listing exists.
     photos: true
+  demo:
+    # Owner of the hosted demo listings, created by PhotoListingSeeder.
+    account: ${DEMO_ACCOUNT:9000000000}
+    password: ${DEMO_PASSWORD:DemoOnly123!}
 
 spring:
   jpa:
