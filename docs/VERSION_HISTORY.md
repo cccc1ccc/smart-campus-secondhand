@@ -26,7 +26,7 @@ proposal to the current online beta. The detailed engineering narrative stays in
 | v1.7 | 2026-12-14 | Teacher registration, RMB pricing, mobile hardening | `59a3606` |
 | v1.8 | 2026-12-14 | Admin console: delete any listing, ban/unban users; owner as default admin | `0a38352`, `e9c4d1d` |
 | v1.9 | 2026-12-14 | Demo account follows the environment; login by student number only | `b1b709b`, `64ddd5e` |
-| v1.10 | 2026-12-14 | Compliance loop (consent, audit log, time-boxed bans, reversible hiding) and product loop (photo upload, reporting) | pending |
+| v1.10 | 2026-12-14 | Compliance loop (consent, audit log, time-boxed bans, reversible hiding) and product loop (photo upload, reporting) | `c47f692` |
 
 ## What each release added
 
