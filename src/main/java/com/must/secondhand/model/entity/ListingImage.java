@@ -25,8 +25,10 @@ public class ListingImage {
     @Column(name = "content_type", nullable = false, length = 60)
     private String contentType;
 
+    // LONGBLOB explicitly: Hibernate 6 maps @Lob byte[] to tinyblob on MySQL (255 bytes),
+    // which rejected every real photo on the hosted database.
     @Lob
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "LONGBLOB")
     private byte[] data;
 
     @Column(name = "uploader_id")
