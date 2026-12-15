@@ -26,7 +26,8 @@ import java.util.Optional;
 public class StudentVerificationService {
 
     public static final String MUST_STUDENT_DOMAIN = "@student.must.edu.mo";
-    public static final String MUST_TEACHER_DOMAIN = "@teacher.must.edu.mo";
+    public static final String MUST_TEACHER_DOMAIN = "@must.edu.mo";
+    private static final String TEACHER_LOCAL_PART_PATTERN = "[a-z0-9][a-z0-9._-]{0,63}";
     private static final Logger log = LoggerFactory.getLogger(StudentVerificationService.class);
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -65,16 +66,41 @@ public class StudentVerificationService {
 
     /**
      * Builds the campus address for the chosen role: {@code 1240016186} becomes
-     * {@code 1240016186@student.must.edu.mo} for a student and
-     * {@code 1240016186@teacher.must.edu.mo} for a teacher. The number is the single
-     * source of truth, so a tampered form cannot hand someone another mailbox.
+     * {@code 1240016186@student.must.edu.mo} for a student, while teachers enter an
+     * e-mail prefix or full {@code @must.edu.mo} address.
      */
-    public String campusEmailOf(String studentNo, UserRole role) {
-        String digits = studentNo == null ? "" : studentNo.trim();
+    public String campusEmailOf(String input, UserRole role) {
+        if (role == UserRole.TEACHER) {
+            String trimmed = input == null ? "" : input.trim().toLowerCase(Locale.ROOT);
+            if (trimmed.contains("@")) {
+                return normalizeTeacherEmail(trimmed);
+            }
+            if (!trimmed.matches(TEACHER_LOCAL_PART_PATTERN)) {
+                throw new BizException("Enter a valid MUST teacher e-mail prefix or address ending in "
+                        + MUST_TEACHER_DOMAIN);
+            }
+            return trimmed + MUST_TEACHER_DOMAIN;
+        }
+        String digits = input == null ? "" : input.trim();
         if (!digits.matches("[0-9]{6,20}")) {
             throw new BizException("Student number must be 6-20 digits");
         }
-        return digits + (role == UserRole.TEACHER ? MUST_TEACHER_DOMAIN : MUST_STUDENT_DOMAIN);
+        return digits + MUST_STUDENT_DOMAIN;
+    }
+
+    /** Validates and normalizes a MUST faculty e-mail ending strictly in {@code @must.edu.mo}. */
+    public String normalizeTeacherEmail(String rawEmail) {
+        String email = rawEmail == null ? "" : rawEmail.trim().toLowerCase(Locale.ROOT);
+        int at = email.lastIndexOf('@');
+        String domain = at <= 0 ? "" : email.substring(at);
+        if (at <= 0 || !domain.equals(MUST_TEACHER_DOMAIN) || email.length() > 120) {
+            throw new BizException("Use your MUST teacher e-mail ending in " + MUST_TEACHER_DOMAIN);
+        }
+        String localPart = email.substring(0, at);
+        if (!localPart.matches(TEACHER_LOCAL_PART_PATTERN)) {
+            throw new BizException("Use your MUST teacher e-mail ending in " + MUST_TEACHER_DOMAIN);
+        }
+        return email;
     }
 
     /** Accepts either campus domain so student and teacher accounts both verify. */

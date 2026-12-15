@@ -12,8 +12,7 @@ public record RegisterForm(
         @Size(max = 60, message = "Name must be at most 60 characters")
         String name,
 
-        @NotBlank(message = "Student number is required")
-        @Pattern(regexp = "^[0-9]{6,20}$", message = "Student number must be 6-20 digits")
+        @Size(max = 20, message = "Student number must be at most 20 characters")
         String studentNo,
 
         @NotBlank(message = "E-mail is required")

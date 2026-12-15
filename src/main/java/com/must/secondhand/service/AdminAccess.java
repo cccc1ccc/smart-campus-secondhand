@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -17,21 +18,21 @@ import java.util.stream.Collectors;
 @Component
 public class AdminAccess {
 
-    private final Set<String> adminNumbers;
+    private final Set<String> adminIdentifiers;
 
     public AdminAccess(@Value("${app.admin.student-numbers:}") String configured) {
-        this.adminNumbers = Arrays.stream(configured.split(","))
-                .map(String::trim)
+        this.adminIdentifiers = Arrays.stream(configured.split(","))
+                .map(value -> value.trim().toLowerCase(Locale.ROOT))
                 .filter(value -> !value.isEmpty())
                 .collect(Collectors.toUnmodifiableSet());
     }
 
-    public boolean isConfiguredAdmin(String studentNo) {
-        return studentNo != null && adminNumbers.contains(studentNo.trim());
+    public boolean isConfiguredAdmin(String identifier) {
+        return identifier != null && adminIdentifiers.contains(identifier.trim().toLowerCase(Locale.ROOT));
     }
 
     public boolean isAdmin(User user) {
-        return user != null && isConfiguredAdmin(user.getStudentNo());
+        return user != null && (isConfiguredAdmin(user.getStudentNo()) || isConfiguredAdmin(user.getEmail()));
     }
 
     /** Throws 403 unless the account's number is on the configured admin list. */

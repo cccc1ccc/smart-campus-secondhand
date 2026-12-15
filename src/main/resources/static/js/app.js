@@ -1446,7 +1446,7 @@ async function profileView() {
             <div>
                 <h2 style="margin-bottom:4px">${esc(user.name)}</h2>
                 <div class="row" style="gap:8px">
-                    <span class="badge-pill badge-accent">${esc(user.studentNo)}</span>
+                    <span class="badge-pill badge-accent">${esc(user.studentNo || user.roleLabel || t('reg.roleTeacher'))}</span>
                     <span style="font-size:13px;color:var(--text-faint)">${esc(user.email)}</span>
                 </div>
             </div>
@@ -1464,7 +1464,9 @@ async function profileView() {
                         <input id="p-contact" value="${esc(user.contact || '')}" maxlength="120">
                     </div>
                     <dl class="kv" style="margin:6px 0 16px">
-                        <dt>${t('profile.studentNo')}</dt><dd>${esc(user.studentNo)}</dd>
+                        ${user.studentNo
+                            ? `<dt>${t('profile.studentNo')}</dt><dd>${esc(user.studentNo)}</dd>`
+                            : `<dt>${t('admin.role')}</dt><dd>${esc(user.roleLabel || t('reg.roleTeacher'))}</dd>`}
                         <dt>${t('profile.email')}</dt><dd>${esc(user.email)}</dd>
                         <dt>${t('profile.memberSince')}</dt><dd>${dayStr(user.createdAt)}</dd>
                     </dl>
@@ -1567,8 +1569,8 @@ function loginView() {
                 <form id="login-form">
                     <div class="field">
                         <label for="login-id">${t('login.identifier')}</label>
-                        <input id="login-id" inputmode="numeric" pattern="[0-9]{6,20}" maxlength="20"
-                               placeholder="1240016186" autocomplete="username" required>
+                        <input id="login-id" type="text" maxlength="120"
+                               placeholder="${t('login.identifierPlaceholder')}" autocomplete="username" required>
                         <p class="hint" style="margin:2px 0 0">${t('login.identifierHint')}</p>
                     </div>
                     <div class="field">
@@ -1589,11 +1591,6 @@ function loginView() {
         </div>`;
 
     bindPasswordToggles(view);
-
-    const idInput = document.getElementById('login-id');
-    idInput.addEventListener('input', () => {
-        idInput.value = idInput.value.replace(/[^0-9]/g, '');
-    });
 
     // The demo account differs per environment (full seed locally, photo seed when hosted).
     const loadDemo = async () => {
@@ -1666,9 +1663,9 @@ function registerView() {
                         <input id="reg-name" maxlength="60" required>
                     </div>
                     <div class="field">
-                        <label for="reg-no">${t('reg.studentNo')}</label>
-                        <input id="reg-no" inputmode="numeric" pattern="[0-9]{6,20}" maxlength="20"
-                               autocomplete="username" required>
+                        <label for="reg-no" id="reg-no-label">${t('reg.studentNo')}</label>
+                        <input id="reg-no" type="text" inputmode="numeric" maxlength="20"
+                               placeholder="1240016186" autocomplete="username" required>
                         <p class="hint" style="margin:2px 0 0">
                             ${t('reg.emailAuto')} <strong id="reg-email-preview">@student.must.edu.mo</strong>
                         </p>
@@ -1714,15 +1711,44 @@ function registerView() {
     bindPasswordToggles(view);
 
     const noInput = document.getElementById('reg-no');
+    const noLabel = document.getElementById('reg-no-label');
     const noPreview = document.getElementById('reg-email-preview');
     const roleGroup = document.getElementById('reg-role');
-    // Each role owns a campus domain; the number plus the chosen suffix is the address.
-    const DOMAINS = { STUDENT: '@student.must.edu.mo', TEACHER: '@teacher.must.edu.mo' };
+    // Students derive <studentNo>@student.must.edu.mo; teachers enter <prefix> or <prefix>@must.edu.mo.
+    const DOMAINS = { STUDENT: '@student.must.edu.mo', TEACHER: '@must.edu.mo' };
     let role = 'STUDENT';
-    const campusEmail = () => noInput.value.trim() + DOMAINS[role];
-    const studentNoValid = () => /^[0-9]{6,20}$/.test(noInput.value.trim());
+    const campusEmail = () => {
+        const raw = noInput.value.trim();
+        if (role === 'TEACHER') {
+            const lower = raw.toLowerCase();
+            return lower.includes('@') ? lower : lower + DOMAINS.TEACHER;
+        }
+        return raw + DOMAINS.STUDENT;
+    };
+    const accountInputValid = () => {
+        const raw = noInput.value.trim();
+        if (role === 'TEACHER') {
+            return /^[a-z0-9][a-z0-9._-]{0,63}@must\.edu\.mo$/.test(campusEmail());
+        }
+        return /^[0-9]{6,20}$/.test(raw);
+    };
     const syncPreview = () => {
         noPreview.textContent = campusEmail();
+    };
+    const syncRoleUi = () => {
+        if (role === 'TEACHER') {
+            noLabel.textContent = t('reg.teacherEmail');
+            noInput.inputMode = 'email';
+            noInput.maxLength = 120;
+            noInput.placeholder = t('reg.teacherEmailPlaceholder');
+        } else {
+            noLabel.textContent = t('reg.studentNo');
+            noInput.inputMode = 'numeric';
+            noInput.maxLength = 20;
+            noInput.placeholder = '1240016186';
+            noInput.value = noInput.value.replace(/[^0-9]/g, '');
+        }
+        syncPreview();
     };
     roleGroup.addEventListener('click', (event) => {
         const button = event.target.closest('[data-role]');
@@ -1733,18 +1759,20 @@ function registerView() {
         roleGroup.querySelectorAll('[data-role]').forEach((item) => {
             item.classList.toggle('active', item === button);
         });
-        syncPreview();
+        syncRoleUi();
     });
     noInput.addEventListener('input', () => {
-        noInput.value = noInput.value.replace(/[^0-9]/g, '');
+        if (role === 'STUDENT') {
+            noInput.value = noInput.value.replace(/[^0-9]/g, '');
+        }
         syncPreview();
     });
-    syncPreview();
+    syncRoleUi();
 
     const sendCode = document.getElementById('send-code');
     sendCode.addEventListener('click', async () => {
-        if (!studentNoValid()) {
-            toast(t('reg.studentNoInvalid'), true);
+        if (!accountInputValid()) {
+            toast(t(role === 'TEACHER' ? 'reg.teacherEmailInvalid' : 'reg.studentNoInvalid'), true);
             return;
         }
         const email = campusEmail();
@@ -1763,6 +1791,10 @@ function registerView() {
 
     document.getElementById('register-form').addEventListener('submit', async (event) => {
         event.preventDefault();
+        if (!accountInputValid()) {
+            toast(t(role === 'TEACHER' ? 'reg.teacherEmailInvalid' : 'reg.studentNoInvalid'), true);
+            return;
+        }
         if (!document.getElementById('reg-privacy').checked) {
             toast(t('privacy.required'), true);
             return;
@@ -1772,7 +1804,7 @@ function registerView() {
                 method: 'POST',
                 body: {
                     name: document.getElementById('reg-name').value.trim(),
-                    studentNo: document.getElementById('reg-no').value.trim(),
+                    studentNo: role === 'STUDENT' ? document.getElementById('reg-no').value.trim() : '',
                     email: campusEmail(),
                     verificationCode: document.getElementById('reg-code').value.trim(),
                     password: document.getElementById('reg-password').value,
@@ -1960,7 +1992,7 @@ async function adminView() {
             users.map((u) => `
                 <tr>
                     <td style="font-weight:600">${esc(u.name)}</td>
-                    <td style="white-space:nowrap">${esc(u.studentNo)}</td>
+                    <td style="white-space:nowrap">${esc(u.studentNo || '—')}</td>
                     <td class="col-hide-sm" style="font-size:13px">${esc(u.email)}</td>
                     <td class="col-hide-sm">${esc(u.roleLabel)}</td>
                     <td>${u.banned

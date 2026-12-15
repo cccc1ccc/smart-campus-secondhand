@@ -46,11 +46,16 @@ class AuthServiceTest {
         authService = new AuthService(userRepository, passwordEncoder, verificationService);
         lenient().when(verificationService.normalizeStudentEmail(anyString()))
                 .thenAnswer(invocation -> invocation.getArgument(0).toString().trim().toLowerCase());
+        lenient().when(verificationService.normalizeTeacherEmail(anyString()))
+                .thenAnswer(invocation -> invocation.getArgument(0).toString().trim().toLowerCase());
         lenient().when(verificationService.campusEmailOf(anyString(), any()))
-                .thenAnswer(invocation -> invocation.getArgument(0).toString().trim()
-                        + (invocation.getArgument(1) == com.must.secondhand.model.enums.UserRole.TEACHER
-                        ? StudentVerificationService.MUST_TEACHER_DOMAIN
-                        : StudentVerificationService.MUST_STUDENT_DOMAIN));
+                .thenAnswer(invocation -> {
+                    String raw = invocation.getArgument(0).toString().trim().toLowerCase();
+                    if (invocation.getArgument(1) == com.must.secondhand.model.enums.UserRole.TEACHER) {
+                        return raw.contains("@") ? raw : raw + StudentVerificationService.MUST_TEACHER_DOMAIN;
+                    }
+                    return raw + StudentVerificationService.MUST_STUDENT_DOMAIN;
+                });
     }
 
     private RegisterForm registerForm() {
@@ -139,10 +144,10 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("Teacher registration stores the teacher role and domain")
-    void registerAsTeacherUsesTeacherDomain() {
-        RegisterForm form = new RegisterForm(" Prof ", " 12400099 ",
-                "12400099@teacher.must.edu.mo", "123456", "Secret123", "Secret123",
+    @DisplayName("Teacher registration uses @must.edu.mo without a numeric student number")
+    void registerAsTeacherUsesMustFacultyEmailWithoutNumericId() {
+        RegisterForm form = new RegisterForm(" Prof Li ", "",
+                "Prof.Li@MUST.edu.mo", "123456", "Secret123", "Secret123",
                 com.must.secondhand.model.enums.UserRole.TEACHER, true);
         when(passwordEncoder.encode("Secret123")).thenReturn("encoded-hash");
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -152,9 +157,10 @@ class AuthServiceTest {
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(captor.capture());
         User saved = captor.getValue();
-        assertThat(saved.getEmail()).isEqualTo("12400099@teacher.must.edu.mo");
+        assertThat(saved.getEmail()).isEqualTo("prof.li@must.edu.mo");
         assertThat(saved.getRole()).isEqualTo(com.must.secondhand.model.enums.UserRole.TEACHER);
-        verify(verificationService).verifyAndConsume("12400099@teacher.must.edu.mo", "123456");
+        assertThat(saved.getStudentNo()).startsWith(AuthService.TEACHER_KEY_PREFIX).hasSizeLessThanOrEqualTo(20);
+        verify(verificationService).verifyAndConsume("prof.li@must.edu.mo", "123456");
     }
 
     @Test
@@ -194,6 +200,24 @@ class AuthServiceTest {
         verify(userRepository, never()).findByEmailIgnoreCase(anyString());
         verify(passwordEncoder).matches("Secret123", "hash");
         verify(userRepository).save(user);
+    }
+
+    @Test
+    @DisplayName("Teacher login accepts either full @must.edu.mo email or email prefix")
+    void loginTeacherWithEmailOrPrefix() {
+        User teacher = new User("Prof Li", AuthService.teacherInternalKey("prof.li@must.edu.mo"),
+                "prof.li@must.edu.mo", "hash");
+        teacher.setId(2L);
+        teacher.setRole(com.must.secondhand.model.enums.UserRole.TEACHER);
+        when(userRepository.findByEmailIgnoreCase("prof.li@must.edu.mo")).thenReturn(Optional.of(teacher));
+        when(passwordEncoder.matches("Secret123", "hash")).thenReturn(true);
+        when(userRepository.save(teacher)).thenReturn(teacher);
+
+        User byPrefix = authService.login(new LoginForm(" prof.li ", "Secret123"));
+        User byEmail = authService.login(new LoginForm("prof.li@must.edu.mo", "Secret123"));
+
+        assertThat(byPrefix).isSameAs(teacher);
+        assertThat(byEmail).isSameAs(teacher);
     }
 
     @Test

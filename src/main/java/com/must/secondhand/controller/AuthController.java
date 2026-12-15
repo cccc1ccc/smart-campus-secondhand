@@ -42,7 +42,7 @@ public class AuthController {
     @PostMapping("/verification-code")
     public ApiResponse<Void> sendVerificationCode(@Valid @RequestBody VerificationCodeRequest form) {
         verificationService.requestCode(form.email());
-        return ApiResponse.ok("If this is a MUST student address, a code has been sent", null);
+        return ApiResponse.ok("If this is a MUST campus address, a code has been sent", null);
     }
 
     @PostMapping("/register")

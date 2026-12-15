@@ -20,7 +20,9 @@ public record UserView(
 
     public static UserView of(User user, boolean admin) {
         UserRole role = user.getRole();
-        return new UserView(user.getId(), user.getName(), user.getStudentNo(), user.getEmail(),
+        String visibleNo = user.getStudentNo() != null && user.getStudentNo().startsWith("T:")
+                ? "" : user.getStudentNo();
+        return new UserView(user.getId(), user.getName(), visibleNo, user.getEmail(),
                 user.getContact(), role, role.getLabel(), admin, user.getCreatedAt());
     }
 }

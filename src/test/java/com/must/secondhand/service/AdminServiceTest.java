@@ -68,7 +68,7 @@ class AdminServiceTest {
     }
 
     private User admin() {
-        User admin = new User("Admin", "12400001", "12400001@teacher.must.edu.mo", "hash");
+        User admin = new User("Admin", "12400001", "admin1@must.edu.mo", "hash");
         admin.setId(1L);
         admin.setRole(UserRole.TEACHER);
         return admin;
@@ -136,7 +136,7 @@ class AdminServiceTest {
     @DisplayName("Administrator accounts cannot be banned")
     void cannotBanAnotherAdmin() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(admin()));
-        User otherAdmin = new User("Admin2", "12400005", "12400005@teacher.must.edu.mo", "hash");
+        User otherAdmin = new User("Admin2", "12400005", "admin2@must.edu.mo", "hash");
         otherAdmin.setId(5L);
         otherAdmin.setRole(UserRole.TEACHER);
         when(userRepository.findById(5L)).thenReturn(Optional.of(otherAdmin));
