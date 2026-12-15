@@ -109,6 +109,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return new Rule("register", 5, Duration.ofMinutes(10));
         }
         if (path.startsWith("/api/images")) {
+            if ("GET".equals(method) || "HEAD".equals(method)) {
+                // Serving photos is an ordinary read: a single page can show 14 of them.
+                return new Rule("image", 1200, Duration.ofMinutes(1));
+            }
             return new Rule("upload", 20, Duration.ofHours(1));
         }
         if (path.startsWith("/api/admin")) {

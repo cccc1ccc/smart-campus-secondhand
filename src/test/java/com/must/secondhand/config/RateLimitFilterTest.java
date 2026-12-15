@@ -88,6 +88,29 @@ class RateLimitFilterTest {
     }
 
     @Test
+    @DisplayName("Reading uploaded photos is not charged to the upload quota")
+    void imageReadsAreNotUploads() throws Exception {
+        RateLimitFilter filter = filter(true, 1);
+        for (int i = 0; i < 20; i++) {
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            filter.doFilter(request("/api/images", "203.0.113.30"), response, new MockFilterChain());
+            assertThat(response.getStatus()).isEqualTo(200);
+        }
+        MockHttpServletRequest upload = request("/api/images", "203.0.113.30");
+        MockHttpServletResponse blocked = new MockHttpServletResponse();
+        filter.doFilter(upload, blocked, new MockFilterChain());
+        assertThat(blocked.getStatus()).isEqualTo(429);
+
+        for (int i = 0; i < 30; i++) {
+            MockHttpServletRequest read = new MockHttpServletRequest("GET", "/api/images/" + (i + 1));
+            read.setRemoteAddr("203.0.113.30");
+            MockHttpServletResponse ok = new MockHttpServletResponse();
+            filter.doFilter(read, ok, new MockFilterChain());
+            assertThat(ok.getStatus()).isEqualTo(200);
+        }
+    }
+
+    @Test
     @DisplayName("Non-API paths and a disabled limiter are left alone")
     void skipsStaticAndCanBeDisabled() throws Exception {
         MockHttpServletResponse page = new MockHttpServletResponse();
