@@ -19,8 +19,8 @@ class RequestGuardFilterTest {
         filter = new RequestGuardFilter(new ObjectMapper(), true, true, "https://app.example.test");
     }
 
-    private MockHttpServletRequest post(String uri, String contentType) {
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", uri);
+    private MockHttpServletRequest request(String method, String uri, String contentType) {
+        MockHttpServletRequest request = new MockHttpServletRequest(method, uri);
         request.setScheme("https");
         request.setServerName("campus.example.test");
         request.setServerPort(443);
@@ -29,6 +29,10 @@ class RequestGuardFilterTest {
             request.setContentType(contentType);
         }
         return request;
+    }
+
+    private MockHttpServletRequest post(String uri, String contentType) {
+        return request("POST", uri, contentType);
     }
 
     @Test
@@ -104,5 +108,35 @@ class RequestGuardFilterTest {
         MockHttpServletResponse scriptResponse = new MockHttpServletResponse();
         filter.doFilter(post("/api/listings", "application/json"), scriptResponse, new MockFilterChain());
         assertThat(scriptResponse.getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("Bodyless writes pass when marked as JSON and fail with 415 otherwise")
+    void bodylessWriteRequiresJsonContentType() throws Exception {
+        MockHttpServletRequest jsonPost = post("/api/requests/1/close", "application/json");
+        jsonPost.addHeader("Origin", "https://campus.example.test");
+        MockHttpServletResponse jsonPostResponse = new MockHttpServletResponse();
+        filter.doFilter(jsonPost, jsonPostResponse, new MockFilterChain());
+        assertThat(jsonPostResponse.getStatus()).isEqualTo(200);
+
+        MockHttpServletRequest jsonDelete = request("DELETE", "/api/favorites/1", "application/json");
+        jsonDelete.addHeader("Origin", "https://campus.example.test");
+        MockHttpServletResponse jsonDeleteResponse = new MockHttpServletResponse();
+        filter.doFilter(jsonDelete, jsonDeleteResponse, new MockFilterChain());
+        assertThat(jsonDeleteResponse.getStatus()).isEqualTo(200);
+
+        MockHttpServletRequest rawPost = post("/api/requests/1/close", null);
+        rawPost.addHeader("Origin", "https://campus.example.test");
+        MockHttpServletResponse rawPostResponse = new MockHttpServletResponse();
+        filter.doFilter(rawPost, rawPostResponse, new MockFilterChain());
+        assertThat(rawPostResponse.getStatus()).isEqualTo(415);
+        assertThat(rawPostResponse.getContentAsString()).contains("JSON");
+
+        MockHttpServletRequest rawDelete = request("DELETE", "/api/favorites/1", null);
+        rawDelete.addHeader("Origin", "https://campus.example.test");
+        MockHttpServletResponse rawDeleteResponse = new MockHttpServletResponse();
+        filter.doFilter(rawDelete, rawDeleteResponse, new MockFilterChain());
+        assertThat(rawDeleteResponse.getStatus()).isEqualTo(415);
+        assertThat(rawDeleteResponse.getContentAsString()).contains("JSON");
     }
 }

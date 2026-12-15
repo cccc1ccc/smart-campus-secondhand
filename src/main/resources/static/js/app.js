@@ -7,6 +7,7 @@ const state = {
     user: null,
     meta: null,
     unread: 0,
+    registerRole: 'STUDENT',
     search: { keyword: '', category: '', min: '', max: '', conditions: [], sort: 'newest', page: 0 }
 };
 
@@ -138,14 +139,17 @@ function bindPasswordToggles(root) {
 }
 
 async function api(path, options = {}) {
+    const method = (options.method || 'GET').toUpperCase();
     const request = {
-        method: options.method || 'GET',
+        method,
         headers: {},
         credentials: 'same-origin',
         cache: 'no-store'
     };
-    if (options.body !== undefined) {
+    if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
         request.headers['Content-Type'] = 'application/json';
+    }
+    if (options.body !== undefined) {
         request.body = JSON.stringify(options.body);
     }
     const response = await fetch('/api' + path, request);
@@ -252,6 +256,11 @@ function renderChrome() {
         toggle.addEventListener('click', (event) => {
             event.stopPropagation();
             menu.classList.toggle('open');
+        });
+        menu.addEventListener('click', (event) => {
+            if (event.target.closest('a, button')) {
+                menu.classList.remove('open');
+            }
         });
         document.getElementById('logout-btn').addEventListener('click', async () => {
             await api('/auth/logout', { method: 'POST' });
@@ -380,6 +389,10 @@ const ROUTES = [
 ];
 
 async function render() {
+    const openMenu = document.getElementById('account-menu');
+    if (openMenu) {
+        openMenu.classList.remove('open');
+    }
     const raw = (window.location.hash || '#/home').replace(/^#/, '');
     const path = raw.split('?')[0] || '/home';
     const view = document.getElementById('view');
@@ -1317,10 +1330,10 @@ async function favoritesView() {
 function notificationItem(item) {
     return `
         <div class="card tight notif-card ${item.read ? '' : 'unread'}">
-            <div class="row" style="justify-content:space-between;align-items:flex-start">
-                <div>
+            <div class="row notif-row">
+                <div class="notif-main">
                     <div class="row" style="gap:8px;flex-wrap:wrap">
-                        <strong>${esc(item.title)}</strong>
+                        <strong>${esc(serverMessage(item.title))}</strong>
                         ${item.read ? '' : `<span class="badge-pill badge-accent">${t('common.new')}</span>`}
                         ${item.score === null || item.score === undefined ? '' :
                             `<span class="badge-pill badge-soft">${t('notif.score', { score: Number(item.score).toFixed(2) })}</span>`}
@@ -1328,13 +1341,13 @@ function notificationItem(item) {
                             ? `<span class="badge-pill status-${item.listingStatus}">${statusLabel(item.listingStatus)}</span>`
                             : ''}
                     </div>
-                    <div style="color:var(--text-soft);font-size:13.5px;margin-top:5px">${esc(item.body)}</div>
+                    <div style="color:var(--text-soft);font-size:13.5px;margin-top:5px">${esc(serverMessage(item.body))}</div>
                     <div class="listing-meta" style="margin-top:6px">
                         ${dateStr(item.createdAt)}
                         ${item.listingId ? `· <a href="#/listing/${item.listingId}?from=notifications" data-notif-read="${item.id}">${t('notif.openListing')}</a>` : ''}
                     </div>
                 </div>
-                ${item.read ? '' : `<button class="btn btn-sm btn-ghost" data-read="${item.id}">${t('common.markRead')}</button>`}
+                ${item.read ? '' : `<button class="btn btn-sm btn-ghost notif-action" data-read="${item.id}">${t('common.markRead')}</button>`}
             </div>
         </div>`;
 }
@@ -1512,6 +1525,7 @@ async function profileView() {
                 }
             });
             state.user = result.data;
+            state.registerRole = 'STUDENT';
             renderChrome();
             toast(t('toast.profileUpdated'));
         } catch (error) {
@@ -1625,6 +1639,7 @@ function loginView() {
                 }
             });
             state.user = result.data;
+            state.registerRole = 'STUDENT';
             renderChrome();
             await refreshUnread();
             toast(t('toast.welcomeBack', { name: getLang() === 'zh' ? state.user.name : state.user.name.split(' ')[0] }));
@@ -1637,6 +1652,7 @@ function loginView() {
 
 function registerView() {
     const view = document.getElementById('view');
+    let role = state.registerRole === 'TEACHER' ? 'TEACHER' : 'STUDENT';
     view.innerHTML = `
         <div class="auth-wrap">
             <div class="card">
@@ -1650,10 +1666,10 @@ function registerView() {
                     <div class="field">
                         <span class="field-label">${t('reg.role')}</span>
                         <div class="role-switch" id="reg-role" role="group" aria-label="${t('reg.role')}">
-                            <button type="button" class="role-option active" data-role="STUDENT">
+                            <button type="button" class="role-option ${role === 'STUDENT' ? 'active' : ''}" data-role="STUDENT">
                                 ${ICONS.user(15)}<span>${t('reg.roleStudent')}</span>
                             </button>
-                            <button type="button" class="role-option" data-role="TEACHER">
+                            <button type="button" class="role-option ${role === 'TEACHER' ? 'active' : ''}" data-role="TEACHER">
                                 ${ICONS.user(15)}<span>${t('reg.roleTeacher')}</span>
                             </button>
                         </div>
@@ -1716,7 +1732,6 @@ function registerView() {
     const roleGroup = document.getElementById('reg-role');
     // Students derive <studentNo>@student.must.edu.mo; teachers enter <prefix> or <prefix>@must.edu.mo.
     const DOMAINS = { STUDENT: '@student.must.edu.mo', TEACHER: '@must.edu.mo' };
-    let role = 'STUDENT';
     const campusEmail = () => {
         const raw = noInput.value.trim();
         if (role === 'TEACHER') {
@@ -1756,6 +1771,7 @@ function registerView() {
             return;
         }
         role = button.dataset.role;
+        state.registerRole = role;
         roleGroup.querySelectorAll('[data-role]').forEach((item) => {
             item.classList.toggle('active', item === button);
         });
@@ -1814,6 +1830,7 @@ function registerView() {
                 }
             });
             state.user = result.data;
+            state.registerRole = 'STUDENT';
             renderChrome();
             await refreshUnread();
             toast(t('toast.welcome'));

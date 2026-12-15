@@ -755,7 +755,14 @@ const MESSAGE_EXACT_ZH = {
     'E-mail or student number is required': '请填写邮箱或学号',
     'Current password is required': '请填写当前密码',
     'New password is required': '请填写新密码',
-    'Target status is required': '请选择目标状态'
+    'Target status is required': '请选择目标状态',
+    'Send this request as JSON': '请以 JSON 格式发送该请求',
+    'Request blocked: unexpected origin': '请求已被拦截：来源异常',
+    'New match for your request': '找到符合你求购的新商品',
+    'A buyer is looking for your item': '有买家正在求购你的商品',
+    'A matched item is no longer available': '匹配的商品已不再在售',
+    'Buyer closed their request': '买家已关闭求购需求',
+    'Price changed on a favorited item': '收藏的商品价格已变动'
 };
 
 const MESSAGE_RULE_ZH = [
@@ -770,13 +777,39 @@ const MESSAGE_RULE_ZH = [
     [/^Status cannot change from (\w+) to (\w+) in version 1$/,
         (m) => `第一版不支持从「${statusZh(m[1])}」变更为「${statusZh(m[2])}」`],
     [/^The listing is already (\w+)$/,
-        (m) => `这件商品已经是「${statusZh(m[1])}」状态`]
+        (m) => `这件商品已经是「${statusZh(m[1])}」状态`],
+    [/^Too many requests\. Please wait (\d+) seconds\.$/,
+        (m) => `操作过于频繁，请 ${m[1]} 秒后再试。`],
+    [/^Favorited item is now (\w+)$/,
+        (m) => `收藏的商品状态已变为「${statusZh(m[1].toUpperCase())}」`],
+    [/^A listing "(.+)" \(RMB ([0-9.]+), (New|Like new|Good|Fair)\) matches your request with score ([0-9.]+)\.$/,
+        (m) => `商品「${m[1]}」（¥${m[2]}，${conditionLabelZh(m[3])}）与你的求购匹配，匹配度 ${m[4]}。`],
+    [/^Buyer (.+) posted a request matching "(.+)" with score ([0-9.]+)\.$/,
+        (m) => `买家 ${m[1]} 发布了与你的商品「${m[2]}」匹配的求购，匹配度 ${m[3]}。`],
+    [/^The listing "(.+)" you were matched with is now (\w+)\.$/,
+        (m) => `与你匹配的商品「${m[1]}」当前状态已变为「${statusZh(m[2].toUpperCase())}」。`],
+    [/^Buyer (.+) closed the request "(.+)" that matched your listing "(.+)"\.$/,
+        (m) => `买家 ${m[1]} 已关闭与你的商品「${m[3]}」匹配的求购「${m[2]}」。`],
+    [/^The price of "(.+)" changed from RMB ([0-9.]+) to RMB ([0-9.]+)\.$/,
+        (m) => `商品「${m[1]}」的价格已从 ¥${m[2]} 调整为 ¥${m[3]}。`],
+    [/^"(.+)" is now (\w+)\.$/,
+        (m) => `商品「${m[1]}」当前状态已变为「${statusZh(m[2].toUpperCase())}」。`]
 ];
 
 function statusZh(value) {
     const dict = I18N.zh;
     const key = 'state.' + value;
     return dict[key] || value;
+}
+
+function conditionLabelZh(label) {
+    const map = {
+        'New': I18N.zh['cond.NEW'],
+        'Like new': I18N.zh['cond.LIKE_NEW'],
+        'Good': I18N.zh['cond.GOOD'],
+        'Fair': I18N.zh['cond.FAIR']
+    };
+    return map[label] || label;
 }
 
 let currentLang = 'en';
