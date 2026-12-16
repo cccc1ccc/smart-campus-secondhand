@@ -187,7 +187,13 @@ public class ListingService {
                         item.getToStatus().name(),
                         item.getChangedAt()))
                 .toList();
-        return new ListingDetailView(ListingView.of(listing, favoriteRepository.countByListingId(listingId)),
+        String sellerContact = null;
+        if (viewerId != null && !owner) {
+            String raw = listing.getSeller().getContact();
+            sellerContact = raw == null || raw.isBlank() ? null : raw.trim();
+        }
+        return new ListingDetailView(
+                ListingView.of(listing, favoriteRepository.countByListingId(listingId), null, sellerContact),
                 favorite, owner, history);
     }
 

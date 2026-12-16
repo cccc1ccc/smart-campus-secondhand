@@ -100,6 +100,7 @@ public class PhotoListingSeeder implements ApplicationRunner {
             User user = new User(DEMO_NAME, DEMO_STUDENT_NO, DEMO_EMAIL,
                     passwordEncoder.encode(DEMO_PASSWORD));
             user.setCreatedAt(Instant.now());
+            user.setContact("WeChat: campusloop_demo · Telegram: @campusloop_demo");
             return userRepository.save(user);
         });
 

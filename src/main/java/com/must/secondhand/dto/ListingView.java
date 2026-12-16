@@ -32,7 +32,9 @@ public record ListingView(
         Instant soldAt,
         long favoriteCount,
         Integer matchCount,
-        boolean hidden
+        boolean hidden,
+        /** Shown only in the detail response and only to signed-in non-owners; null elsewhere. */
+        String sellerContact
 ) {
 
     public static ListingView of(Listing listing) {
@@ -44,6 +46,11 @@ public record ListingView(
     }
 
     public static ListingView of(Listing listing, long favoriteCount, Integer matchCount) {
+        return of(listing, favoriteCount, matchCount, null);
+    }
+
+    public static ListingView of(Listing listing, long favoriteCount, Integer matchCount,
+                                 String sellerContact) {
         ItemCondition condition = listing.getCondition();
         return new ListingView(
                 listing.getId(),
@@ -63,6 +70,7 @@ public record ListingView(
                 listing.getSoldAt(),
                 favoriteCount,
                 matchCount,
-                listing.isHidden());
+                listing.isHidden(),
+                sellerContact);
     }
 }

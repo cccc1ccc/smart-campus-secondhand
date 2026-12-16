@@ -686,6 +686,28 @@ async function listingView(id) {
         ? `<button class="btn btn-sm" type="button" id="report-btn">${ICONS.alert(14)} ${t('detail.report')}</button>`
         : '';
 
+    const sellerContact = (listing.sellerContact || '').trim();
+    const contactBlock = detail.owner
+        ? ''
+        : state.user
+            ? (sellerContact
+                ? `<div class="contact-box">
+                        <small>${t('detail.contact')}</small>
+                        <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap;align-items:center">
+                            <strong style="font-size:14px;word-break:break-word;min-width:0">${esc(sellerContact)}</strong>
+                            <button class="btn btn-sm" type="button" id="copy-contact">${t('detail.copyContact')}</button>
+                        </div>
+                   </div>`
+                : `<div class="contact-box">
+                        <small>${t('detail.contact')}</small>
+                        <p class="hint" style="margin:4px 0 0">${t('detail.contactMissing')}</p>
+                   </div>`)
+            : `<div class="contact-box">
+                    <small>${t('detail.contact')}</small>
+                    <p class="hint" style="margin:4px 0 8px">${t('detail.loginToContact')}</p>
+                    <a class="btn btn-sm btn-primary" href="#/login">${t('detail.loginToView')}</a>
+               </div>`;
+
     view.innerHTML = `
         <div class="row" style="margin-bottom:16px;justify-content:space-between">
             <a class="btn btn-sm btn-ghost" href="#/home">${t('common.backToBrowse')}</a>
@@ -725,6 +747,7 @@ async function listingView(id) {
                             <small style="color:var(--text-faint);font-size:12px">${t('detail.campusSeller')}</small>
                         </div>
                     </div>
+                    ${contactBlock}
                     <h3>${t('detail.itemDetails')}</h3>
                     <dl class="kv">
                         <dt>${t('detail.price')}</dt><dd style="color:var(--accent-dark);font-weight:700">${money(listing.price)}</dd>
@@ -754,6 +777,20 @@ async function listingView(id) {
                 toast(t('detail.linkCopied'));
             } catch (ignored) {
                 toast(t('detail.linkCopied'));
+            }
+        });
+    }
+
+    const copyContactBtn = document.getElementById('copy-contact');
+    if (copyContactBtn) {
+        copyContactBtn.addEventListener('click', async () => {
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(sellerContact);
+                }
+                toast(t('detail.contactCopied'));
+            } catch (ignored) {
+                toast(t('detail.contactCopied'));
             }
         });
     }
