@@ -1725,7 +1725,7 @@ function registerView() {
                     <div class="field">
                         <label for="reg-no" id="reg-no-label">${t('reg.studentNo')}</label>
                         <input id="reg-no" type="text" inputmode="numeric" maxlength="20"
-                               placeholder="1240016186" autocomplete="username" required>
+                               placeholder="${t('reg.studentNoPlaceholder')}" autocomplete="username" required>
                         <p class="hint" style="margin:2px 0 0">
                             ${t('reg.emailAuto')} <strong id="reg-email-preview">@student.must.edu.mo</strong>
                         </p>
@@ -1804,7 +1804,7 @@ function registerView() {
             noLabel.textContent = t('reg.studentNo');
             noInput.inputMode = 'numeric';
             noInput.maxLength = 20;
-            noInput.placeholder = '1240016186';
+            noInput.placeholder = t('reg.studentNoPlaceholder');
             noInput.value = noInput.value.replace(/[^0-9]/g, '');
         }
         syncPreview();
