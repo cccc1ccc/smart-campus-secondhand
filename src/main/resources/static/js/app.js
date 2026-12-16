@@ -687,26 +687,33 @@ async function listingView(id) {
         : '';
 
     const sellerContact = (listing.sellerContact || '').trim();
-    const contactBlock = detail.owner
-        ? ''
-        : state.user
-            ? (sellerContact
-                ? `<div class="contact-box">
-                        <small>${t('detail.contact')}</small>
-                        <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap;align-items:center">
-                            <strong style="font-size:14px;word-break:break-word;min-width:0">${esc(sellerContact)}</strong>
-                            <button class="btn btn-sm" type="button" id="copy-contact">${t('detail.copyContact')}</button>
-                        </div>
-                   </div>`
-                : `<div class="contact-box">
-                        <small>${t('detail.contact')}</small>
-                        <p class="hint" style="margin:4px 0 0">${t('detail.contactMissing')}</p>
-                   </div>`)
-            : `<div class="contact-box">
-                    <small>${t('detail.contact')}</small>
-                    <p class="hint" style="margin:4px 0 8px">${t('detail.loginToContact')}</p>
-                    <a class="btn btn-sm btn-primary" href="#/login">${t('detail.loginToView')}</a>
-               </div>`;
+    let contactBlock;
+    if (!state.user) {
+        contactBlock = `<div class="contact-box">
+                <small>${t('detail.contact')}</small>
+                <p class="hint" style="margin:4px 0 8px">${t('detail.loginToContact')}</p>
+                <a class="btn btn-sm btn-primary" href="#/login">${t('detail.loginToView')}</a>
+           </div>`;
+    } else if (sellerContact) {
+        contactBlock = `<div class="contact-box">
+                <small>${detail.owner ? t('detail.contactOwner') : t('detail.contact')}</small>
+                <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap;align-items:center">
+                    <strong style="font-size:14px;word-break:break-word;min-width:0">${esc(sellerContact)}</strong>
+                    <button class="btn btn-sm" type="button" id="copy-contact">${t('detail.copyContact')}</button>
+                </div>
+           </div>`;
+    } else if (detail.owner) {
+        contactBlock = `<div class="contact-box">
+                <small>${t('detail.contact')}</small>
+                <p class="hint" style="margin:4px 0 8px">${t('detail.contactOwnerMissing')}</p>
+                <a class="btn btn-sm" href="#/profile">${t('detail.goProfile')}</a>
+           </div>`;
+    } else {
+        contactBlock = `<div class="contact-box">
+                <small>${t('detail.contact')}</small>
+                <p class="hint" style="margin:4px 0 0">${t('detail.contactMissing')}</p>
+           </div>`;
+    }
 
     view.innerHTML = `
         <div class="row" style="margin-bottom:16px;justify-content:space-between">

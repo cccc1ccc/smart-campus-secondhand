@@ -187,8 +187,9 @@ public class ListingService {
                         item.getToStatus().name(),
                         item.getChangedAt()))
                 .toList();
+        // Anonymous callers never get contact details; signed-in users (owner included) do.
         String sellerContact = null;
-        if (viewerId != null && !owner) {
+        if (viewerId != null) {
             String raw = listing.getSeller().getContact();
             sellerContact = raw == null || raw.isBlank() ? null : raw.trim();
         }

@@ -33,7 +33,7 @@ public record ListingView(
         long favoriteCount,
         Integer matchCount,
         boolean hidden,
-        /** Shown only in the detail response and only to signed-in non-owners; null elsewhere. */
+        /** Shown only in the detail response to signed-in users; null elsewhere and for anonymous callers. */
         String sellerContact
 ) {
 

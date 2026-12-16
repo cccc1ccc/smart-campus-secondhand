@@ -83,12 +83,12 @@ class ListingServiceContactTest {
     }
 
     @Test
-    @DisplayName("The owner of the listing does not get their own contact echoed back")
-    void ownerDoesNotSeeContact() {
+    @DisplayName("The owner sees their own contact to confirm what buyers will see")
+    void ownerSeesOwnContact() {
         ListingDetailView view = listingService.detail(7L, 2L);
 
         assertThat(view.owner()).isTrue();
-        assertThat(view.listing().sellerContact()).isNull();
+        assertThat(view.listing().sellerContact()).isEqualTo("WeChat: seller_wechat");
     }
 
     @Test
