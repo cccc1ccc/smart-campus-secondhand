@@ -1,7 +1,9 @@
 package com.must.secondhand.repository;
 
 import com.must.secondhand.model.entity.User;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -13,6 +15,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmailIgnoreCase(String email);
 
     Optional<User> findByStudentNo(String studentNo);
+
+    /** Row lock used to serialise per-seller writes (publishing cap, adding favorites). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id = :id")
+    Optional<User> lockById(@Param("id") Long id);
 
     boolean existsByEmailIgnoreCase(String email);
 

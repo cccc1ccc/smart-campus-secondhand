@@ -22,7 +22,11 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ListingServiceContactTest {
@@ -99,5 +103,19 @@ class ListingServiceContactTest {
         ListingDetailView view = listingService.detail(7L, 3L);
 
         assertThat(view.listing().sellerContact()).isNull();
+    }
+
+    @Test
+    @DisplayName("A status transition takes the row lock instead of an unlocked read")
+    void statusChangeLocksTheListingRow() {
+        when(listingRepository.lockById(7L)).thenReturn(Optional.of(listing));
+        when(listingRepository.save(any(Listing.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(favoriteRepository.findUserIdsByListingId(7L)).thenReturn(List.of());
+
+        listingService.changeStatus(2L, 7L, ListingStatus.RESERVED);
+
+        assertThat(listing.getStatus()).isEqualTo(ListingStatus.RESERVED);
+        verify(listingRepository).lockById(7L);
+        verify(listingRepository, never()).findWithSellerById(anyLong());
     }
 }

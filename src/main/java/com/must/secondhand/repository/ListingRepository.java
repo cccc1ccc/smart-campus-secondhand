@@ -5,7 +5,9 @@ import com.must.secondhand.model.enums.Category;
 import com.must.secondhand.model.enums.ListingStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -41,4 +43,9 @@ public interface ListingRepository extends JpaRepository<Listing, Long>, JpaSpec
 
     @Query("select l from Listing l join fetch l.seller where l.id = :id")
     Optional<Listing> findWithSellerById(@Param("id") Long id);
+
+    /** Row lock for edits, status transitions and deletes, so concurrent writers run one at a time. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select l from Listing l where l.id = :id")
+    Optional<Listing> lockById(@Param("id") Long id);
 }

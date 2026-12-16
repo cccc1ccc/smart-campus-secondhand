@@ -37,6 +37,10 @@ public class FavoriteService {
     /** Idempotent: saving the same listing twice is ignored. */
     @Transactional
     public void add(Long userId, Long listingId) {
+        // Lock the user row: concurrent requests from one account are serialized, so the
+        // exists-check and the 200-favorite cap cannot race.
+        User user = userRepository.lockById(userId)
+                .orElseThrow(() -> BizException.unauthorized("Session expired"));
         Listing listing = listingRepository.findById(listingId)
                 .orElseThrow(() -> BizException.notFound("Listing not found"));
         if (listing.getStatus() == ListingStatus.SOLD) {
@@ -48,8 +52,6 @@ public class FavoriteService {
         if (favoriteRepository.countByUserId(userId) >= MAX_FAVORITES) {
             throw new BizException("You can save at most " + MAX_FAVORITES + " listings");
         }
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> BizException.unauthorized("Session expired"));
         Favorite favorite = new Favorite(user, listing);
         favorite.setCreatedAt(Instant.now());
         favoriteRepository.save(favorite);

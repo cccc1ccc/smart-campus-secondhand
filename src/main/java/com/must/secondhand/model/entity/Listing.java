@@ -15,12 +15,22 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** A second-hand product published by a seller (REQ-2.1 / REQ-2.2). */
+/**
+ * A second-hand product published by a seller (REQ-2.1 / REQ-2.2).
+ *
+ * <p>{@code @DynamicUpdate} keeps an edit from writing back columns it did not touch (so it
+ * cannot revert a concurrent status change), and {@code @Version} makes any writer working from a
+ * stale copy fail instead of silently overwriting the newer row. Critical write paths also take a
+ * row lock; the two mechanisms are complementary.</p>
+ */
 @Entity
+@DynamicUpdate
 @Table(name = "listings", indexes = {
         @Index(name = "idx_listing_status", columnList = "status"),
         @Index(name = "idx_listing_category", columnList = "category"),
@@ -77,6 +87,11 @@ public class Listing {
      */
     @Column(name = "hidden_at")
     private Instant hiddenAt;
+
+    /** Optimistic locking counter; starts at 0 for rows that existed before the column was added. */
+    @Version
+    @Column(nullable = false, columnDefinition = "BIGINT DEFAULT 0")
+    private long version;
 
     public Long getId() {
         return id;
@@ -184,5 +199,9 @@ public class Listing {
 
     public boolean isHidden() {
         return hiddenAt != null;
+    }
+
+    public long getVersion() {
+        return version;
     }
 }

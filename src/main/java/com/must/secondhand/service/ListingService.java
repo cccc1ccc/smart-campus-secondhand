@@ -72,7 +72,8 @@ public class ListingService {
 
     @Transactional
     public ListingView create(Long userId, ListingForm form) {
-        User seller = userRepository.findById(userId)
+        // Lock the seller row so two concurrent publishes cannot both pass the 50-listing cap.
+        User seller = userRepository.lockById(userId)
                 .orElseThrow(() -> BizException.unauthorized("Session expired"));
         long active = listingRepository.countBySellerIdAndStatusIn(userId,
                 List.of(ListingStatus.AVAILABLE, ListingStatus.RESERVED));
@@ -211,8 +212,12 @@ public class ListingService {
                 .orElseThrow(() -> BizException.notFound("Listing not found"));
     }
 
+    /**
+     * Loads the listing with a row lock (SELECT ... FOR UPDATE) so edit, status transition and
+     * delete on the same listing are serialized; the second request then sees the committed state.
+     */
     private Listing requireOwnedListing(Long userId, Long listingId) {
-        Listing listing = listingRepository.findWithSellerById(listingId)
+        Listing listing = listingRepository.lockById(listingId)
                 .orElseThrow(() -> BizException.notFound("Listing not found"));
         if (!listing.getSeller().getId().equals(userId)) {
             throw BizException.forbidden("You can only manage your own listings");
