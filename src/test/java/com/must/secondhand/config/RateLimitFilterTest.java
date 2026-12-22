@@ -111,6 +111,29 @@ class RateLimitFilterTest {
     }
 
     @Test
+    @DisplayName("Login multiplier only scales the login rule and leaves other rules unchanged")
+    void loginMultiplierOnlyScalesLoginRule() throws Exception {
+        RateLimitFilter filter = filter(true, 2);
+        for (int i = 0; i < 20; i++) {
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            filter.doFilter(request("/api/auth/login", "203.0.113.40"), response, new MockFilterChain());
+            assertThat(response.getStatus()).isEqualTo(200);
+        }
+        MockHttpServletResponse loginBlocked = new MockHttpServletResponse();
+        filter.doFilter(request("/api/auth/login", "203.0.113.40"), loginBlocked, new MockFilterChain());
+        assertThat(loginBlocked.getStatus()).isEqualTo(429);
+
+        for (int i = 0; i < 5; i++) {
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            filter.doFilter(request("/api/auth/verification-code", "203.0.113.40"), response, new MockFilterChain());
+            assertThat(response.getStatus()).isEqualTo(200);
+        }
+        MockHttpServletResponse codeBlocked = new MockHttpServletResponse();
+        filter.doFilter(request("/api/auth/verification-code", "203.0.113.40"), codeBlocked, new MockFilterChain());
+        assertThat(codeBlocked.getStatus()).isEqualTo(429);
+    }
+
+    @Test
     @DisplayName("Non-API paths and a disabled limiter are left alone")
     void skipsStaticAndCanBeDisabled() throws Exception {
         MockHttpServletResponse page = new MockHttpServletResponse();

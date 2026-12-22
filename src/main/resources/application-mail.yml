@@ -1,11 +1,11 @@
-# SMTP is mandatory for public profiles. Missing values fail at startup instead of silently
-# exposing a registration flow that cannot deliver codes.
+# Delivery settings for public profiles. MAIL_TRANSPORT=api requires BREVO_API_KEY and MAIL_FROM;
+# SMTP variables are only required when MAIL_TRANSPORT=smtp (validated in SmtpVerificationSender).
 spring:
   mail:
-    host: ${MAIL_HOST}
+    host: ${MAIL_HOST:}
     port: ${MAIL_PORT:587}
-    username: ${MAIL_USERNAME}
-    password: ${MAIL_PASSWORD}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true

@@ -18,7 +18,11 @@ public class SmtpVerificationSender implements VerificationSender {
     private final String from;
 
     public SmtpVerificationSender(JavaMailSender mailSender,
+                                  @Value("${spring.mail.host:}") String host,
                                   @Value("${app.verification.from}") String from) {
+        if (host == null || host.isBlank()) {
+            throw new IllegalStateException("MAIL_HOST is required when MAIL_TRANSPORT=smtp");
+        }
         this.mailSender = mailSender;
         this.from = from;
     }

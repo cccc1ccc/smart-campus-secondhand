@@ -74,7 +74,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String key = clientIp(request) + "|" + rule.label();
         long now = System.currentTimeMillis();
         long windowMillis = rule.window().toMillis();
-        int limit = (int) Math.min(Integer.MAX_VALUE, rule.limit() * loginLimitMultiplier);
+        long multiplier = "login".equals(rule.label()) ? loginLimitMultiplier : 1L;
+        int limit = (int) Math.min(Integer.MAX_VALUE, rule.limit() * multiplier);
 
         Window current = windows.compute(key, (ignored, previous) ->
                 previous == null || now - previous.startedAt() >= windowMillis

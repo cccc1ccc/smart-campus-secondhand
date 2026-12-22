@@ -7,8 +7,8 @@ proposal to the current online beta. The detailed engineering narrative stays in
 - **Repositories** — personal `cccc1ccc/smart-campus-secondhand`, team
   `MUST-Workspace/D2-team11-project` (both at the same commit)
 - **Live beta** — https://smart-campus-secondhand-production.up.railway.app
-- **Release line** — v0.1 (2026-10-08) to v1.9 (2026-12-14), 12 milestones
-- **Tests** — 95 passing
+- **Release line** — v0.1 (2026-10-08) to v1.12 (2026-12-22), 14 milestones
+- **Tests** — 121 passing
 
 ## Version overview
 
@@ -27,7 +27,8 @@ proposal to the current online beta. The detailed engineering narrative stays in
 | v1.8 | 2026-12-14 | Admin console: delete any listing, ban/unban users; owner as default admin | `0a38352`, `e9c4d1d` |
 | v1.9 | 2026-12-14 | Demo account follows the environment; login by student number only | `b1b709b`, `64ddd5e` |
 | v1.10 | 2026-12-14 | Compliance loop (consent, audit log, time-boxed bans, reversible hiding) and product loop (photo upload, reporting) | `c47f692` |
-| v1.11 | 2026-12-14 | Live defence: per-IP rate limits, JSON-only writes with Origin check, upload quota, security playbook and smoke check | pending |
+| v1.11 | 2026-12-14 | Live defence: per-IP rate limits, JSON-only writes with Origin check, upload quota, security playbook and smoke check | `c0f1a6c` |
+| v1.12 | 2026-12-16 → 12-22 | `@must.edu.mo` teacher auth, MySQL `LONGBLOB` photo fix, image-read quota split, seller contact, neutral login copy, concurrency locks, and final submission polish | `9c4e5e5`, `1483d61`, `940c671`, `362cf07`, `b6a32f9`, `efba353`, `ce5432a` |
 
 ## What each release added
 
@@ -118,6 +119,20 @@ backend without losing the v1.4 behaviour; backend contract unchanged.
   incident-response sequence; `tools/security/smoke-check.sh` re-checks the live deployment.
 - Dependabot for Maven and Docker.
 
+### v1.12 — Final submission hardening and polish (2026-12-16 → 12-22)
+- Teacher registration and login support `@must.edu.mo` prefixes and full addresses (`9c4e5e5`).
+- Uploaded photos are stored as `LONGBLOB` on MySQL (`1483d61`), with `GET`/`HEAD` image reads
+  separated from the 20/hour upload rate limit (`940c671`).
+- Listing detail pages show the seller's contact to signed-in users including the owner
+  (`362cf07`, `b6a32f9`); login and registration placeholders no longer show the owner's student
+  number (`efba353`).
+- Explicit optimistic (`@Version` + `@DynamicUpdate`) and pessimistic (`PESSIMISTIC_WRITE`) locks
+  protect listing writes, publishing caps and favorites, mapping lock conflicts to HTTP 409
+  (`ce5432a`).
+- Final submission polish: empty default `ADMIN_STUDENT_NUMBERS`, login-only rate-limit multiplier,
+  409 vs 400 split for `DataIntegrityViolationException`, API mail transport decoupled from SMTP
+  env vars, and docs synchronized to 121 passing tests.
+
 ## Current feature set
 
 | Area | State |
@@ -130,7 +145,7 @@ backend without losing the v1.4 behaviour; backend contract unchanged.
 | Moderation | Admin console: hide/restore/delete any listing, report queue, ban/unban with a reason and optional duration, audit log of every action |
 | Interface | English / 中文, responsive from 380px to desktop |
 | Security | BCrypt, lockout, deny-by-default API allowlist, CSP/HSTS, per-IP rate limits, JSON-only writes, upload quota, audit log |
-| Quality | 95 JUnit 5 tests, packaging via `mvnw clean verify` |
+| Quality | 121 JUnit 5 tests, packaging via `mvnw clean verify` |
 
 ## Known limitations / next steps
 
@@ -143,11 +158,11 @@ backend without losing the v1.4 behaviour; backend contract unchanged.
 ## Running it
 
 ```bash
-mvnw clean test                 # 95 tests
+mvnw clean test                 # 121 tests
 mvnw spring-boot:run            # http://localhost:8080 (H2, seeded)
 mvnw spring-boot:run -Dspring-boot.run.profiles=prod   # MySQL + Brevo HTTPS API
 ```
 
 Demo accounts: local `9000000001` / `DemoOnly123!`; online `9000000000` / `DemoOnly123!`.
-Administration: log in as `1240016186` (or any number in `ADMIN_STUDENT_NUMBERS`) and open
+Administration: log in with an account listed in `ADMIN_STUDENT_NUMBERS` and open
 **Admin console** from the account menu.

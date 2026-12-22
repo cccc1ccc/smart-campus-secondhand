@@ -22,8 +22,8 @@ SPRING_PROFILES_ACTIVE=prod
 DB_URL=jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
 DB_USER=${{MySQL.MYSQLUSER}}
 DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}
-# Comma-separated student numbers allowed into /#/admin. Defaults to 1240016186 when unset.
-ADMIN_STUDENT_NUMBERS=1240016186
+# Comma-separated student numbers allowed into /#/admin. Defaults to empty when unset.
+ADMIN_STUDENT_NUMBERS=<your-student-no>
 # Security switches (defaults shown; see docs/SECURITY_HARDENING.md)
 RATE_LIMIT_ENABLED=true
 RATE_LIMIT_LOGIN_MULTIPLIER=1
@@ -33,9 +33,10 @@ UPLOAD_DAILY_LIMIT=30
 MAIL_TRANSPORT=api
 BREVO_API_KEY=xkeysib-your-api-key
 MAIL_FROM=Campus Loop <verified-sender@example.com>
-MAIL_HOST=smtp-relay.brevo.com
-MAIL_USERNAME=your-smtp-login
-MAIL_PASSWORD=your-smtp-key
+# Required only when MAIL_TRANSPORT=smtp (optional for MAIL_TRANSPORT=api):
+# MAIL_HOST=smtp-relay.brevo.com
+# MAIL_USERNAME=your-smtp-login
+# MAIL_PASSWORD=your-smtp-key
 ```
 
 If Railway's variable names for the MySQL template differ, open the MySQL service's **Variables**
@@ -56,9 +57,9 @@ The application therefore ships two transports behind `VerificationSender`:
 | `smtp` (default) | `SmtpVerificationSender` (JavaMail) | 587 / 2525 | VPS, Docker, local `demo` profile |
 | `api` | `BrevoApiVerificationSender` (`POST /v3/smtp/email`) | 443 | Railway and any host that blocks SMTP |
 
-`api` does **not** remove the `MAIL_*` variables: `MAIL_FROM` is still the sender address, and
-`MAIL_HOST` / `MAIL_USERNAME` / `MAIL_PASSWORD` are referenced without defaults in
-`application-mail.yml`, so deleting them stops the application from starting.
+`api` does **not** remove `MAIL_FROM` (it is still the sender address), while `MAIL_HOST`,
+`MAIL_USERNAME` and `MAIL_PASSWORD` are now optional when `MAIL_TRANSPORT=api` and validated at
+startup only when `MAIL_TRANSPORT=smtp`.
 
 Create the API key in Brevo under **Settings → SMTP & API → API Keys**. Grant
 `Transactional email → Write` only; a key without that permission returns 401, and a key that is

@@ -66,9 +66,9 @@ app:
     # Evaluation only: keep all seeded listings AVAILABLE so the benchmark covers the full corpus.
     force-available: ${SEED_FORCE_AVAILABLE:false}
   admin:
-    # Comma-separated student numbers that are administrators. Defaults to the project owner's
-    # number; ADMIN_STUDENT_NUMBERS in the hosting environment overrides it.
-    student-numbers: ${ADMIN_STUDENT_NUMBERS:1240016186}
+    # Comma-separated student numbers that are administrators. Empty by default so no personal
+    # identifier is hardcoded; set ADMIN_STUDENT_NUMBERS in the environment to enable moderation.
+    student-numbers: ${ADMIN_STUDENT_NUMBERS:}
   demo:
     # Filled by the "Fill demo" button; must match an account that exists in this environment.
     account: ${DEMO_ACCOUNT:9000000001}

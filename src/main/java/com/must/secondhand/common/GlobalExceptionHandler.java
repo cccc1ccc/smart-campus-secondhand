@@ -4,6 +4,7 @@ import jakarta.persistence.OptimisticLockException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -66,10 +67,20 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiResponse<Void>> handleDuplicate(DataIntegrityViolationException ex,
                                                               HttpServletRequest request) {
-        log.warn("Constraint violation on {} {}: {}", request.getMethod(), request.getRequestURI(),
-                ex.getMostSpecificCause().getMessage());
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ApiResponse.fail("This action conflicts with an existing record or a parallel request."));
+        String cause = ex.getMostSpecificCause().getMessage();
+        log.warn("Constraint violation on {} {}: {}", request.getMethod(), request.getRequestURI(), cause);
+        String lower = cause == null ? "" : cause.toLowerCase();
+        boolean isConflict = ex instanceof DuplicateKeyException
+                || lower.contains("duplicate")
+                || lower.contains("unique")
+                || lower.contains("primary")
+                || lower.contains("uk_");
+        if (isConflict) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(ApiResponse.fail("This action conflicts with an existing record or a parallel request."));
+        }
+        return ResponseEntity.badRequest()
+                .body(ApiResponse.fail("Invalid data for this operation."));
     }
 
     @ExceptionHandler(Exception.class)

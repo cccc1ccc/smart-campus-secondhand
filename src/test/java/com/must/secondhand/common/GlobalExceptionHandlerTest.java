@@ -35,4 +35,16 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode().value()).isEqualTo(409);
         assertThat(response.getBody().message()).contains("conflicts");
     }
+
+    @Test
+    @DisplayName("A non-unique integrity violation is answered with 400 instead of 409")
+    void nonUniqueIntegrityErrorBecomes400() {
+        ResponseEntity<ApiResponse<Void>> response =
+                handler.handleDuplicate(
+                        new DataIntegrityViolationException("Data too long for column 'title'"), request);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(400);
+        assertThat(response.getBody().success()).isFalse();
+        assertThat(response.getBody().message()).contains("Invalid data");
+    }
 }

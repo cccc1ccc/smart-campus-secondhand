@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Course: Software Engineering (MUST) &nbsp;|&nbsp; Homework ID: Task1 — Project Proposal
+Course: Software Engineering (MUST) &nbsp;|&nbsp; Final Submission — Campus Loop
 Group Number: 11 &nbsp;|&nbsp; Group Name: SeekDeep
 Team Leader: Wu Yutong (1240016186)
 
@@ -20,13 +20,13 @@ end to end.
 
 | Area | Current state |
 |---|---|
-| Access | Students and teachers register with a verified campus mailbox (`@student.must.edu.mo` / `@teacher.must.edu.mo`); they type only their number and the address is derived from the chosen role |
+| Access | Students and teachers register with a verified campus mailbox (`@student.must.edu.mo` / `@must.edu.mo`); students enter their student number, while teachers enter their `@must.edu.mo` prefix or full address |
 | Registration | Six-digit e-mail code; 10-minute expiry, single use, 5 attempts, 60-second resend cooldown |
 | Core flows | Browse/search, publish, edit/delete, favorites, want-to-buy requests, automatic matching, notifications, profile |
 | Security | Escaped user content, explicit public API allowlist, disabled H2 console, CSP/HSTS, secure session cookie in online profiles |
 | Persistence | MySQL online; H2 file database for local development |
 | Payments | Intentionally out of scope; the project does not process money |
-| Quality | 108 tests passing |
+| Quality | 121 tests passing |
 | Deployment | Railway (Dockerfile build + managed MySQL + Brevo HTTPS API mail); VPS Docker + Caddy config kept as an alternative |
 | Live URL | **https://smart-campus-secondhand-production.up.railway.app** |
 
@@ -44,7 +44,7 @@ end to end.
   restore, or delete, with every decision written to an append-only audit log.
 - Registration requires an explicit privacy consent whose timestamp is stored; bans can be
   time-boxed and lapse automatically.
-- Login uses the **student number only**; accounts are protected by BCrypt hashes and a
+- Login accepts the **student number** (students) or the **`@must.edu.mo` address** (teachers); accounts are protected by BCrypt hashes and a
   five-attempt, ten-minute lockout.
 - The interface switches between English and Simplified Chinese and works from 380px phones to
   desktop, with horizontally scrollable tables and no zoom-on-focus on iOS.
@@ -57,18 +57,18 @@ The full release history, from the first proposal to the current online beta, is
 Moderators are **not** a stored role: a comma-separated allow-list of student numbers in
 `app.admin.student-numbers` (environment variable `ADMIN_STUDENT_NUMBERS`) decides who is an
 administrator, so access is granted or revoked without touching the database and takes effect on the
-next request. The default list contains the project owner's number (`1240016186`); setting
-`ADMIN_STUDENT_NUMBERS` replaces it, and an empty value disables moderation entirely.
+next request. The default list is **empty** so no personal identifier is hardcoded in the
+repository; set `ADMIN_STUDENT_NUMBERS` in the environment to enable moderation.
 
-A configured account sees **Admin console** in the account menu with two tables:
+A configured account sees **Admin console** in the account menu with four tabs:
 
-- **Listings** — delete any listing (favorites, matches, status history and notifications are removed
-  with it). Owners keep their own delete on *My listings*.
-- **Users** — ban or unban an account with an optional reason and length. A banned account cannot log in, and an
-  existing session is rejected on its next API call. Administrator and own accounts are protected.
-
-The console has four tabs: **Listings** (hide/restore/delete), **Reports** (user complaints),
-**Users** (ban with an optional duration, unban) and **Audit log** (who did what, when and why).
+- **Listings** — hide (reversible), restore, or delete any listing (favorites, matches, status
+  history and notifications are removed with it). Owners keep their own delete on *My listings*.
+- **Reports** — review user complaints and dismiss or remove the reported listing.
+- **Users** — ban or unban an account with an optional reason and length. A banned account cannot
+  log in, and an existing session is rejected on its next API call. Administrator and own accounts
+  are protected.
+- **Audit log** — append-only record of who did what, when and why.
 
 Endpoints: `GET /api/admin/listings`, `POST /api/admin/listings/{id}/hide`,
 `POST /api/admin/listings/{id}/restore`, `DELETE /api/admin/listings/{id}`,
@@ -83,7 +83,7 @@ decisions that create external impact and rates each on three axes:
 
 | Axis | What is assessed | Example finding |
 |---|---|---|
-| Professional | ACM/IEEE-CS code of ethics, claim accuracy, competence boundaries, disclosure | 95 tests and published performance figures back every quality claim; legal limits are stated rather than implied |
+| Professional | ACM/IEEE-CS code of ethics, claim accuracy, competence boundaries, disclosure | 121 tests and published performance figures back every quality claim; legal limits are stated rather than implied |
 | Ethical | Data minimisation, fairness of matching, moderation power, autonomy, honesty, inclusion | Matching is deterministic with published weights; bans carry a reason, can be time-boxed and every moderation action is audited. An appeal channel is still missing |
 | Legal | Macau PDPA (Law 8/2005), cross-border transfer, consumer/marketplace rules, IP and licences | Consent is recorded and erasure cascades; processor agreements, a retention schedule and counsel review of the notice are still open |
 
@@ -143,7 +143,7 @@ node tools/eval/loadtest-search.mjs                                      # HTTP 
 
 | Check | Result |
 |---|---:|
-| JUnit 5 suite | 108 passed, 0 failed |
+| JUnit 5 suite | 121 passed, 0 failed |
 | Packaging | `mvnw.cmd clean verify` succeeds |
 
 Tests cover the core service and registration paths. Controller, repository and browser-level
@@ -340,7 +340,7 @@ switched to Chinese at runtime — see [11.10](#1110-interface-language-english-
 
 | Req. | Status | Where |
 | --- | --- | --- |
-| REQ-1.1 Registration | Done | `AuthController#register`, `AuthService`, `AuthControllerTests`-free form validation in `RegisterForm` |
+| REQ-1.1 Registration | Done | `AuthController#register`, `AuthService`, form validation in `RegisterForm` |
 | REQ-1.2 Login, profile, account deletion, lockout | Done | `AuthService` (5 failures → 10 min lock), `UserService#changePassword/deleteAccount`, 2 h session timeout |
 | REQ-2.1 Publish listing | Done | `ListingService#create`, 50 active listings per user, immediate matching trigger |
 | REQ-2.2 Manage / delete listing | Done | `ListingService#update/delete`, edits only while Available, cascading cleanup |
@@ -396,34 +396,41 @@ pair per environment and the login page's *Fill demo* button uses it.
 ```
 src/main/java/com/must/secondhand
 ├── common/      ApiResponse, PageResult, BizException, GlobalExceptionHandler, session helpers
-├── config/      AuthInterceptor, WebConfig, ScheduledJobs, SeedDataRunner
-├── controller/  Auth, User, Listing, Search, BuyRequest, Match, Favorite, Notification, Meta, My
+├── config/      AuthInterceptor, PhotoListingSeeder, RateLimitFilter, RequestGuardFilter,
+│                ScheduledJobs, SchemaUpgradeRunner, SecurityHeadersFilter, SeedDataRunner, WebConfig
+├── controller/  Admin, Auth, BuyRequest, Favorite, Image, Listing, Match, Meta, My,
+│                Notification, Report, Search, User
 ├── dto/         request forms (validation) and read models returned to the browser
-├── model/       entities (User, Listing, BuyRequest, Favorite, MatchRecord, Notification,
-│                ListingStatusHistory) and enums
+├── model/       entities (User, Listing, ListingImage, ListingReport, BuyRequest, Favorite,
+│                MatchRecord, ModerationAction, Notification, ListingStatusHistory,
+│                EmailVerification) and enums
 ├── repository/  Spring Data JPA repositories
-└── service/     Auth, User, Listing, Search, BuyRequest, Matching, Favorite, Notification,
-                 TextSimilarity
-src/main/resources/static   index.html + css/app.css + js/app.js (single-page frontend)
-src/test/java               MatchingServiceTest, TextSimilarityTest
+└── service/     AdminAccess, Admin, Auth, BuyRequest, Favorite, Image, Listing, Matching,
+                 Notification, Report, Search, StudentVerification, TextSimilarity, User,
+                 VerificationSender (Logging / Smtp / BrevoApi)
+src/main/resources/static   index.html + css/app.css + js/app.js + js/i18n.js (single-page frontend)
+src/test/java               20 test files (121 JUnit 5 tests)
 ```
 
 ### 11.5 REST API (session cookie authentication)
 
 | Method & path | Purpose |
 | --- | --- |
-| `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | Account session |
+| `POST /api/auth/verification-code`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | Verification code & account session |
 | `PUT /api/me`, `PUT /api/me/password`, `DELETE /api/me` | Profile, password, account deletion |
 | `GET /api/search?keyword=&category=&minPrice=&maxPrice=&condition=&sort=&page=` | Search, filter, sort |
-| `GET /api/listings/{id}` | Listing detail with viewer flags and status history |
+| `GET /api/listings/{id}` | Listing detail with viewer flags, seller contact (signed-in only) and status history |
 | `POST /api/listings`, `PUT /api/listings/{id}`, `DELETE /api/listings/{id}` | Publish / edit / delete |
 | `PUT /api/listings/{id}/status` | Available → Reserved → Sold |
+| `POST /api/images`, `GET /api/images/{id}` | Direct photo upload (JPEG/PNG/WebP, 5 MB, EXIF stripped) & serving |
+| `POST /api/reports` | Report a listing for moderator review |
 | `GET /api/my/listings`, `GET /api/my/requests` | Owner pages |
 | `POST /api/requests`, `PUT /api/requests/{id}`, `POST /api/requests/{id}/close` | Want-to-buy requests |
 | `GET /api/matches` | Open matches with sub-scores |
 | `GET /api/favorites`, `POST /api/favorites/{id}`, `DELETE /api/favorites/{id}` | Favorites |
 | `GET /api/notifications`, `GET /api/notifications/summary`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` | Notifications |
-| `GET /api/meta` | Fixed option lists + published matching weights |
+| `GET/POST/DELETE /api/admin/**` | Moderation console (listings hide/restore/delete, reports, users ban/unban, audit log) |
+| `GET /api/meta` | Fixed option lists + environment demo account |
 
 All responses use the envelope `{ "success": boolean, "message": string, "data": ... }`;
 errors carry an HTTP status and a user-readable English message.
@@ -471,9 +478,10 @@ every sub-score so the result stays explainable.
 
 ### 11.8 Tests
 
-`mvnw.cmd clean test` runs 108 JUnit 5 tests: text tokenisation and weighting, matching gates and
+`mvnw.cmd clean test` runs 121 JUnit 5 tests: text tokenisation and weighting, matching gates and
 boundaries, registration/login lockout, student and teacher e-mail verification, match creation/reopen/close,
 seller notices when a request closes, scheduled matching, API authorization, browser security headers,
+rate limiting, exception conflict mapping, seller-contact visibility, optimistic/pessimistic listing locks,
 notification read counts, request grouping and score ordering. All pass.
 
 Public-release security changes and residual risks are recorded in
@@ -482,7 +490,7 @@ Public-release security changes and residual risks are recorded in
 ### 11.9 Known limitations in version 1
 
 - No online payment, delivery or identity verification (as scoped in Section 8).
-- One photo per listing, stored as a URL; no file upload.
+- One photo per listing (direct upload up to 5 MB, re-encoded to JPEG with EXIF stripped; multi-photo galleries are on the v2 list).
 - Notifications are in-system only; e-mail is not enabled.
 - Listing edit history is not kept (only status history).
 - The scheduled matching retry only re-checks items created in the last 24 hours, which keeps

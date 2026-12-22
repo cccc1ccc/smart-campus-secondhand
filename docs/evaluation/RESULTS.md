@@ -7,7 +7,7 @@ acceptance can be checked rather than asserted.
 - Machine: Windows 11, JDK 21, Spring Boot 3.5, single machine, warm database
 - Data store: **H2 in-memory in MySQL mode** (`MODE=MySQL`), so results are reproducible without
   installing MySQL. Production runs on MySQL 8; see the limitations at the end.
-- Test suite after this change: **97 tests**, 0 failures
+- Test suite at evaluation time: **97 tests**, 0 failures (current full suite: **121 tests**, 0 failures)
 
 ## 1. Targets and measured results
 
